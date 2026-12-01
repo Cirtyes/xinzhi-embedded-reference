@@ -11,6 +11,14 @@
 
 ## 1. 访问
 
+**线上地址（GitHub Pages，推代码自动更新）**
+
+<https://cirtyes.github.io/xinzhi-embedded-reference/>
+
+仓库：<https://github.com/Cirtyes/xinzhi-embedded-reference>
+
+**本地预览**
+
 ```bash
 python -m http.server 8080 --bind 0.0.0.0 --directory .
 ```
@@ -18,7 +26,11 @@ python -m http.server 8080 --bind 0.0.0.0 --directory .
 - 本机：<http://127.0.0.1:8080/>
 - 局域网：`http://<本机IPv4>:8080/`
 
-对外发布：整个目录即静态站点，推到 GitHub Pages / Gitee Pages / Netlify 即可，无需构建、无后端。
+**部署到别处**：整个目录就是静态站点，没有后端、不用构建。
+
+- GitHub Pages：仓库已带 `.github/workflows/pages.yml`，推到 `main` 自动发布；也可在 Settings → Pages 里选分支根目录
+- Gitee Pages / Netlify / Vercel / Cloudflare Pages：直接指向本仓库，构建命令留空，输出目录填 `.`（或 `/`）
+- 放到任意服务器：把 `index.html`、`assets/`、`data/` 三个部分拷过去即可（`examples/`、`tools/`、`design/` 只在开发时需要）
 
 ## 2. 页面结构
 
