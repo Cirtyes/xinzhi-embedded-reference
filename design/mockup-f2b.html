@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>F2b · 左文右板</title>
+<style>
+  :root{
+    --board:#06140e; --silk:#eae6d7; --copper:#c07f3f; --amber:#f2a93b;
+    --green:#2fd39b; --dim:#6b8577; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(90% 70% at 70% 20%,#0b2118 0%,var(--board) 62%);
+    color:var(--silk);font:14px/1.65 "PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;position:relative;overflow-x:hidden}
+  .bg{position:absolute;inset:0;pointer-events:none}
+  .grain{position:absolute;inset:0;pointer-events:none;opacity:.05;
+    background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+  .frame{position:relative;max-width:1320px;margin:0 auto;padding:30px 44px 26px}
+  .silkbar{display:flex;justify-content:space-between;font:9.5px var(--mono);letter-spacing:2.4px;
+    color:#5c7a68;border-bottom:1px dashed rgba(192,127,63,.35);padding-bottom:10px}
+  .silkbar b{color:var(--amber);letter-spacing:4px}
+
+  .main{display:grid;grid-template-columns:1fr 520px;gap:40px;align-items:center;margin:34px 0 8px}
+  .left .kicker{font:9.5px var(--mono);letter-spacing:3px;color:var(--copper)}
+  .left h1{font-size:64px;line-height:1.06;letter-spacing:-2px;margin:14px 0 12px;font-weight:800}
+  .left h1 em{font-style:normal;color:var(--amber)}
+  .left .deck{color:var(--dim);font-size:13.5px;max-width:440px}
+  .search{display:flex;align-items:center;gap:10px;margin:24px 0 22px;max-width:430px;
+    border:1px solid #274b39;background:#0a1c14;padding:11px 14px;font:11px var(--mono);color:#6b8577}
+  .search span{color:var(--copper)}
+  .entries{display:flex;flex-direction:column;max-width:440px}
+  .e{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid #1b3a2c;
+    font-size:14.5px;letter-spacing:.5px;color:var(--silk)}
+  .e:last-child{border-bottom:1px solid #1b3a2c}
+  .e .ref{font:9px var(--mono);color:var(--copper);letter-spacing:1.4px;width:34px}
+  .e b{font-weight:600}
+  .e .n{margin-left:auto;font:9.5px var(--mono);color:#5c7a68;letter-spacing:1px}
+  .e .arrow{color:var(--amber);font-size:13px;margin-left:10px}
+  .e:hover b{color:var(--amber)}
+
+  .board{position:relative;display:grid;place-items:center;min-height:430px}
+  .chip{position:relative;width:300px;height:300px}
+  .chip .pins{position:absolute;display:flex;gap:6px}
+  .chip .pins.t{left:30px;right:30px;top:-9px;height:9px}
+  .chip .pins.b{left:30px;right:30px;bottom:-9px;height:9px}
+  .chip .pins.l{top:30px;bottom:30px;left:-9px;width:9px;flex-direction:column}
+  .chip .pins.r{top:30px;bottom:30px;right:-9px;width:9px;flex-direction:column}
+  .chip .pins i{flex:1;background:linear-gradient(180deg,#d9b787,#8a6234);border-radius:1px}
+  .chip .pins.l i,.chip .pins.r i{background:linear-gradient(90deg,#d9b787,#8a6234)}
+  .chip .body{position:absolute;inset:0;border-radius:4px;background:linear-gradient(155deg,#12271d,#08170f);
+    border:1px solid #2a4a3a;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 30px 60px rgba(0,0,0,.6)}
+  .chip .body::before{content:"";position:absolute;inset:13px;border:1px solid rgba(192,127,63,.3)}
+  .chip .body::after{content:"";position:absolute;left:50%;top:50%;width:58px;height:58px;transform:translate(-50%,-50%) rotate(45deg);
+    border:1px solid #2e5040;background:radial-gradient(circle at 30% 30%,#1d3a2c,#0a1a13)}
+  .chip .die{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:2}
+  .chip .die small{font:8px var(--mono);letter-spacing:4px;color:var(--copper)}
+  .chip .die strong{font-size:40px;letter-spacing:11px;margin:7px 0 4px;display:block}
+  .chip .die em{font:7.5px var(--mono);letter-spacing:2.4px;color:#5c7a68;font-style:normal}
+  .annot{position:absolute;font:8.5px var(--mono);color:#5c7a68;letter-spacing:1px}
+  .a1{top:-26px;left:50%;transform:translateX(-50%)}
+  .a2{bottom:-30px;left:50%;transform:translateX(-50%)}
+  .a3{left:-6px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:left top}
+  .lead{position:absolute;height:1px;background:linear-gradient(90deg,rgba(192,127,63,.6),transparent)}
+  .l1{width:120px;left:-130px;top:34%}
+  .l2{width:120px;right:-130px;top:62%;transform:rotate(180deg)}
+  .badge{position:absolute;right:-140px;top:28%;font:9px var(--mono);color:var(--amber);letter-spacing:1.4px}
+  .badge2{position:absolute;left:-146px;top:58%;font:9px var(--mono);color:var(--green);letter-spacing:1.4px}
+
+  .strip{margin-top:34px;border-top:1px dashed rgba(192,127,63,.35);padding-top:14px}
+  .strip .ph{display:flex;justify-content:space-between;font:9px var(--mono);letter-spacing:2.4px;color:#5c7a68;margin-bottom:10px}
+  .sockets{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+  .socket{border:1px dashed rgba(192,127,63,.4);padding:9px 6px 7px;text-align:center}
+  .socket span{display:block;font:7.5px var(--mono);color:#4e6a59;letter-spacing:1px}
+  .socket b{display:block;font-size:10.5px;margin-top:4px}
+  .socket i{display:block;font:7px var(--mono);color:var(--amber);font-style:normal;margin-top:2px}
+  .foot{display:flex;justify-content:space-between;margin-top:14px;font:9px var(--mono);color:#415a4b;letter-spacing:1.6px}
+</style>
+</head>
+<body>
+<svg class="bg" viewBox="0 0 1440 1000" preserveAspectRatio="none">
+  <g fill="none" stroke="#17402f" stroke-width="1.1">
+    <path d="M760 120 H1040 L1080 160 H1300"/><path d="M760 760 H1000 L1040 720 H1320"/>
+    <path d="M860 0 V70 L900 110 V180"/><path d="M900 1000 V900 L940 860 V780"/>
+    <path d="M0 420 H180 L220 460 H300"/><path d="M0 620 H160 L200 580 H280"/>
+  </g>
+  <g fill="#2f6b52" opacity=".85">
+    <circle cx="1300" cy="160" r="3"/><circle cx="1320" cy="720" r="3"/>
+    <circle cx="300" cy="460" r="3"/><circle cx="280" cy="580" r="3"/><circle cx="940" cy="860" r="3"/>
+  </g>
+</svg>
+<div class="grain"></div>
+
+<div class="frame">
+  <div class="silkbar">
+    <b>XINZHI · 芯知</b>
+    <span>EMBEDDED REFERENCE BOARD · REV 1.2</span>
+    <span>225 FILES · 9 SERIES</span>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="kicker">— EMBEDDED REFERENCE</div>
+      <h1>嵌入式，<br><em>查得到。</em></h1>
+      <p class="deck">概念三种深度、九大系列官方原件、控制算法公式与整定步骤，都在这块板子上。</p>
+      <div class="search"><span>⌕</span>搜索「开漏」「串口」「PID」「OLED」…</div>
+
+      <div class="entries">
+        <a class="e"><span class="ref">U2</span><b>知识速查</b><span class="n">29 条 · 三种深度</span><span class="arrow">→</span></a>
+        <a class="e"><span class="ref">U3</span><b>官方代码库</b><span class="n">58 模块 · 225 文件</span><span class="arrow">→</span></a>
+        <a class="e"><span class="ref">U4</span><b>算法与公式</b><span class="n">08 条 · 含整定</span><span class="arrow">→</span></a>
+        <a class="e"><span class="ref">U5</span><b>资料与来源</b><span class="n">提交 · sha256 · 许可</span><span class="arrow">→</span></a>
+      </div>
+    </div>
+
+    <div class="board">
+      <span class="annot a1">— 42.0 mm —</span>
+      <span class="annot a2">— 42.0 mm —</span>
+
+      <div class="chip">
+        <div class="pins t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pins b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pins l"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pins r"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="body"></div>
+        <div class="die">
+          <small>EMBEDDED</small>
+          <strong>芯知</strong>
+          <em>U1 · REFERENCE</em>
+        </div>
+      </div>
+
+      <div class="lead l1"></div><div class="lead l2"></div>
+      <span class="badge">U1 → M1 知识</span>
+      <span class="badge2">U1 → M2 固件</span>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="ph"><span>BOARD MAP / 芯片座</span><span>U2 — U10</span></div>
+    <div class="sockets">
+      <div class="socket"><span>U2</span><b>STM32</b><i>10</i></div>
+      <div class="socket"><span>U3</span><b>STM32</b><i>SPL</i></div>
+      <div class="socket"><span>U4</span><b>TI</b><i>6</i></div>
+      <div class="socket"><span>U5</span><b>STC</b><i>11</i></div>
+      <div class="socket"><span>U6</span><b>ESP32</b><i>9</i></div>
+      <div class="socket"><span>U7</span><b>NXP</b><i>5</i></div>
+      <div class="socket"><span>U8</span><b>逐飞</b><i>8</i></div>
+      <div class="socket"><span>U9</span><b>逐飞</b><i>4</i></div>
+      <div class="socket"><span>U10</span><b>逐飞</b><i>5</i></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>知识讲解本站整理 · 固件仅收官方原件</span><span>XINZHI / 芯知 · REV 1.2</span></div>
+</div>
+</body>
+</html>

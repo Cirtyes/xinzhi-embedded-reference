@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 D · 芯片墙</title>
+<style>
+  :root{
+    --bg:#080b10;--panel:#0f1620;--line:#1b2532;--text:#e8eef7;
+    --muted:#7f8ea3;--muted2:#586576;--accent:#ffb454;--teal:#46d3bb;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:
+      radial-gradient(80% 50% at 20% 0%,rgba(255,180,84,.10),transparent 60%),
+      radial-gradient(70% 50% at 90% 10%,rgba(70,211,187,.08),transparent 55%),
+      var(--bg);
+    color:var(--text);font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:36px 40px 50px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:34px}
+  .brand small{display:block;font:9px var(--mono);letter-spacing:2px;color:var(--muted2);margin-bottom:6px}
+  .brand h1{font-size:40px;letter-spacing:-1px;line-height:1.15}
+  .brand h1 em{font-style:normal;color:var(--accent)}
+  .brand p{color:var(--muted);font-size:13.5px;margin-top:10px;max-width:520px}
+  .right{text-align:right;font:10.5px var(--mono);color:var(--muted2);letter-spacing:1px}
+  .right b{display:block;font:600 13px "PingFang SC",sans-serif;color:var(--text);letter-spacing:0;margin-bottom:4px}
+  .wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .die{position:relative;background:linear-gradient(160deg,#121a25,#0d131b);border:1px solid var(--line);
+    border-radius:16px;padding:20px 20px 18px;min-height:150px;overflow:hidden;transition:.2s}
+  .die::after{content:"";position:absolute;inset:auto -30% -60% -30%;height:120px;
+    background:radial-gradient(closest-side,rgba(255,180,84,.16),transparent);opacity:0}
+  .die:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .die:hover::after{opacity:1}
+  .pins{position:absolute;left:0;right:0;bottom:0;height:6px;display:flex;gap:3px;padding:0 14px;opacity:.5}
+  .pins i{flex:1;background:#243043;border-radius:1px}
+  .die h3{font-size:17px;margin-bottom:6px;letter-spacing:-.2px}
+  .die .lib{font:10px var(--mono);color:var(--teal);letter-spacing:.6px}
+  .die p{color:var(--muted);font-size:12.5px;margin-top:10px}
+  .die .mods{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+  .die .mods span{font:9.5px var(--mono);color:var(--muted2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+  .die.on{border-color:var(--accent);background:linear-gradient(160deg,#1b2130,#121821)}
+  .foot{display:flex;justify-content:space-between;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);
+    font:10.5px var(--mono);color:var(--muted2);letter-spacing:1px}
+  .foot span{color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">
+      <small>EMBEDDED REFERENCE / 芯知</small>
+      <h1>选一颗芯片，<br><em>开始写第一行。</em></h1>
+      <p>每个系列都有官方原件、功能目录、中文注释与公式讲解。9 个系列 · 58 个模块 · 225 份厂商源码。</p>
+    </div>
+    <div class="right"><b>知识速查 · 算法 · 来源</b>KNOWLEDGE / ALGO / SOURCE</div>
+  </div>
+
+  <div class="wall">
+    <div class="die on">
+      <h3>STM32 · HAL</h3><div class="lib">STM32CUBE F1 / F4</div>
+      <p>点灯、定时器、串口、PWM，外加 FreeRTOS、RTC、Flash、看门狗。</p>
+      <div class="mods"><span>10 模块</span><span>21 文件</span><span>HAL</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>STM32 · 标准库</h3><div class="lib">STSW-STM32054 V3.5</div>
+      <p>仅有官方入口与包内路径，不提供第三方副本。</p>
+      <div class="mods"><span>仅入口</span><span>SPL</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>TI MSPM0</h3><div class="lib">DRIVERLIB + SYSCONFIG</div>
+      <p>DriverLib 例程，附带官方 .syscfg 配置。</p>
+      <div class="mods"><span>6 模块</span><span>12 文件</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>STC8H</h3><div class="lib">STC-ISP DEMO CODE</div>
+      <p>跑马灯、呼吸灯、双串口、EEPROM、PWM5~8。</p>
+      <div class="mods"><span>11 模块</span><span>99 文件</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>ESP32</h3><div class="lib">ESP-IDF</div>
+      <p>blink、LEDC 呼吸灯、GPTimer、UART、ADC、I2C、OLED。</p>
+      <div class="mods"><span>9 模块</span><span>31 文件</span><span>FreeRTOS</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>NXP RT1180</h3><div class="lib">MCUXPRESSO SDK</div>
+      <p>CM33 核示例：点灯、GPT、eFlexPWM、LPUART、LPI2C。</p>
+      <div class="mods"><span>5 模块</span><span>15 文件</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>逐飞 STC8H8K64</h3><div class="lib">SEEKFREE / C51</div>
+      <p>点灯、电机、按键、中断、周期中断、ADC、OLED、IMU963RA。</p>
+      <div class="mods"><span>8 模块</span><span>22 文件</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>逐飞 STC32G</h3><div class="lib">SEEKFREE / C251</div>
+      <p>点灯、HIP4082 双电机、编码器测速、IMU963RA。</p>
+      <div class="mods"><span>4 模块</span><span>12 文件</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="die">
+      <h3>逐飞 MSPM0</h3><div class="lib">SEEKFREE / TI SDK</div>
+      <p>点灯、PWM、单电机、OLED、IMU963RA。</p>
+      <div class="mods"><span>5 模块</span><span>13 文件</span></div>
+      <div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="foot"><div>芯知 / EMBEDDED REFERENCE</div><div>知识 <span>29</span> · 模块 <span>58</span> · 原件 <span>225</span></div></div>
+</body>
+</html>

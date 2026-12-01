@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 C · 仪表盘</title>
+<style>
+  :root{
+    --bg:#0a0d12;--soft:#0e141c;--panel:#111823;--panel2:#151e2b;--line:#1f2a38;
+    --text:#e8eef7;--muted:#8595ab;--muted2:#66748a;--accent:#ffb454;--teal:#46d3bb;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;display:flex;min-height:100vh}
+  aside{width:250px;flex:0 0 250px;background:var(--soft);border-right:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+  .brand{display:flex;gap:11px;align-items:center;padding:4px 6px 12px}
+  .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#1a1206;font-weight:800;
+    background:linear-gradient(145deg,#ffb454,#e0762b)}
+  .brand b{font-size:15px}.brand small{display:block;font:8.5px var(--mono);letter-spacing:1.4px;color:var(--muted2)}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;color:var(--muted);font-size:14px;text-decoration:none}
+  .nav a.on{background:rgba(255,180,84,.12);color:var(--accent)}
+  .nav em{margin-left:auto;font:10px var(--mono);color:var(--muted2);font-style:normal}
+  .label{font:9.5px var(--mono);letter-spacing:1.3px;color:var(--muted2);padding:10px 8px 0}
+  .chips{display:flex;flex-direction:column;gap:1px}
+  .chips div{display:flex;justify-content:space-between;padding:6px 10px;border-radius:7px;color:var(--muted);font-size:12.5px}
+  main{flex:1;padding:26px 34px 40px;max-width:1180px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+  .hello h1{font-size:26px;letter-spacing:-.3px}
+  .hello p{color:var(--muted);font-size:13px;margin-top:4px}
+  .search{width:330px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--muted2);font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kpi b{font-size:28px;letter-spacing:-1px}
+  .kpi span{display:block;font:9.5px var(--mono);letter-spacing:1.2px;color:var(--muted2);margin-top:6px}
+  .kpi i{float:right;font:10px var(--mono);color:var(--teal);font-style:normal}
+  .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{font-size:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 span{font:10px var(--mono);color:var(--muted2)}
+  .series{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .series div{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12.5px}
+  .series small{font:9px var(--mono);color:var(--teal)}
+  .algo{display:flex;flex-direction:column;gap:8px}
+  .algo div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .algo b{font-size:12.5px;font-weight:600}
+  .algo code{display:block;font:10.5px var(--mono);color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .log{margin-top:14px}
+  .log li{list-style:none;display:flex;gap:10px;font-size:12px;color:var(--muted);padding:7px 0;border-bottom:1px dashed var(--line)}
+  .log time{font:10px var(--mono);color:var(--muted2);flex:0 0 74px}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo">芯</div><div><b>芯知</b><small>EMBEDDED REFERENCE</small></div></div>
+  <div class="nav">
+    <a class="on">⌂ 首页 <em>00</em></a>
+    <a>▦ 知识速查 <em>29</em></a>
+    <a>⌘ 官方代码库 <em>58</em></a>
+    <a>∑ 算法速览 <em>08</em></a>
+    <a>◈ 资料与来源 <em></em></a>
+  </div>
+  <div class="label">芯片索引 / MCU INDEX</div>
+  <div class="chips">
+    <div><span>STM32 · HAL</span><small>官方</small></div>
+    <div><span>STM32 · 标准库</span><small>入口</small></div>
+    <div><span>TI MSPM0</span><small>官方</small></div>
+    <div><span>STC8H</span><small>官方</small></div>
+    <div><span>ESP32</span><small>官方</small></div>
+    <div><span>NXP RT1180</span><small>官方</small></div>
+    <div><span>逐飞 STC8H8K64</span><small>官方</small></div>
+    <div><span>逐飞 STC32G</span><small>官方</small></div>
+    <div><span>逐飞 MSPM0</span><small>官方</small></div>
+  </div>
+</aside>
+
+<main>
+  <div class="top">
+    <div class="hello">
+      <h1>晚上好，今天想查什么？</h1>
+      <p>点下面的卡片进入，或者直接搜索知识点 / 芯片 / 函数名</p>
+    </div>
+    <div class="search">⌕ 搜索知识、芯片、函数名或 sha256…</div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><i>＋4 本周</i><b>29</b><span>KNOWLEDGE</span></div>
+    <div class="kpi"><i>＋16 本周</i><b>58</b><span>MODULES</span></div>
+    <div class="kpi"><i>100% 校验</i><b>225</b><span>OFFICIAL FILES</span></div>
+    <div class="kpi"><i>公式 32 条</i><b>8</b><span>ALGORITHMS</span></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>芯片系列 <span>9 SERIES</span></h2>
+      <div class="series">
+        <div><span>STM32 · HAL</span><small>10 模块</small></div>
+        <div><span>STM32 · 标准库</span><small>仅入口</small></div>
+        <div><span>TI MSPM0</span><small>6 模块</small></div>
+        <div><span>STC8H</span><small>11 模块</small></div>
+        <div><span>ESP32</span><small>9 模块</small></div>
+        <div><span>NXP RT1180</span><small>5 模块</small></div>
+        <div><span>逐飞 STC8H8K64</span><small>8 模块</small></div>
+        <div><span>逐飞 STC32G</span><small>4 模块</small></div>
+        <div><span>逐飞 MSPM0</span><small>5 模块</small></div>
+        <div><span>更多芯片</span><small>按需添加</small></div>
+      </div>
+      <ul class="log">
+        <li><time>今天</time><span>新增 ESP32 系列：呼吸灯、I2C、OLED</span></li>
+        <li><time>今天</time><span>中文注释视图细化到宏、变量、函数</span></li>
+        <li><time>昨天</time><span>STM32 增加 FreeRTOS、RTC、Flash、看门狗</span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>算法速览 <span>查看全部 →</span></h2>
+      <div class="algo">
+        <div><b>单环 PID</b><code>u(k)=Kp·e+Ki·Σe·T+Kd·Δe/T</code></div>
+        <div><b>串级 PID</b><code>内环带宽 ≈ 外环 × (3~10)</code></div>
+        <div><b>编码器测速</b><code>n = Δcount / (4·PPR·Ts)</code></div>
+        <div><b>陀螺仪姿态</b><code>θ = α(θ+ωΔt) + (1−α)θ_acc</code></div>
+        <div><b>气压高度</b><code>h = 44330(1−(P/P₀)^(1/5.255))</code></div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

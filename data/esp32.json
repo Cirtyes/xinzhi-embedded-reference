@@ -1,0 +1,486 @@
+{
+ "repo": "espressif/esp-idf",
+ "commit": "63cfb033de58a1436ca6311704ac0d6b4269fe99",
+ "topics": [
+  {
+   "topic": "led",
+   "root": "examples/get-started/blink",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/Kconfig.projbuild",
+    "main/blink_example_main.c",
+    "main/idf_component.yml",
+    "pytest_blink.py",
+    "sdkconfig.defaults",
+    "sdkconfig.defaults.esp32",
+    "sdkconfig.defaults.esp32c3",
+    "sdkconfig.defaults.esp32c5",
+    "sdkconfig.defaults.esp32c6",
+    "sdkconfig.defaults.esp32c61",
+    "sdkconfig.defaults.esp32h2",
+    "sdkconfig.defaults.esp32h4",
+    "sdkconfig.defaults.esp32p4",
+    "sdkconfig.defaults.esp32s2",
+    "sdkconfig.defaults.esp32s3",
+    "sdkconfig.defaults.esp32s31"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/led/main__CMakeLists.txt",
+     "upstream_path": "examples/get-started/blink/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/main/CMakeLists.txt",
+     "bytes": 92,
+     "sha256": "e77f9f18ee2d3eedb9bb4818f275c04db1022ed78c2fa2abd84dea10613fbd66",
+     "text": "idf_component_register(SRCS \"blink_example_main.c\"\n                       INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__blink_example_main.c",
+     "rel": "main/blink_example_main.c",
+     "path": "examples/esp32/led/main__blink_example_main.c",
+     "upstream_path": "examples/get-started/blink/main/blink_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/main/blink_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/main/blink_example_main.c",
+     "bytes": 2959,
+     "sha256": "f22a5003ceb215227be9213da746cd383b15225c6c12899d1c0ffa6add0684b8",
+     "text": "/* Blink Example\n\n   This example code is in the Public Domain (or CC0 licensed, at your option.)\n\n   Unless required by applicable law or agreed to in writing, this\n   software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR\n   CONDITIONS OF ANY KIND, either express or implied.\n*/\n#include <stdio.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"driver/gpio.h\"\n#include \"esp_log.h\"\n#include \"led_strip.h\"\n#include \"sdkconfig.h\"\n\nstatic const char *TAG = \"example\";\n\n/* Use project configuration menu (idf.py menuconfig) to choose the GPIO to blink,\n   or you can edit the following line and set a number here.\n*/\n#define BLINK_GPIO CONFIG_BLINK_GPIO\n\nstatic uint8_t s_led_state = 0;\n\n#ifdef CONFIG_BLINK_LED_STRIP\n\nstatic led_strip_handle_t led_strip;\n\nstatic void blink_led(void)\n{\n    /* If the addressable LED is enabled */\n    if (s_led_state) {\n        /* Set the LED pixel using RGB from 0 (0%) to 255 (100%) for each color */\n        led_strip_set_pixel(led_strip, 0, 16, 16, 16);\n        /* Refresh the strip to send data */\n        led_strip_refresh(led_strip);\n    } else {\n        /* Set all LED off to clear all pixels */\n        led_strip_clear(led_strip);\n    }\n}\n\nstatic void configure_led(void)\n{\n    ESP_LOGI(TAG, \"Example configured to blink addressable LED!\");\n    /* LED strip initialization with the GPIO and pixels number*/\n    led_strip_config_t strip_config = {\n        .strip_gpio_num = BLINK_GPIO,\n        .max_leds = 1, // at least one LED on board\n    };\n#if CONFIG_BLINK_LED_STRIP_BACKEND_RMT\n    led_strip_rmt_config_t rmt_config = {\n        .resolution_hz = 10 * 1000 * 1000, // 10MHz\n        .flags.with_dma = false,\n    };\n    ESP_ERROR_CHECK(led_strip_new_rmt_device(&strip_config, &rmt_config, &led_strip));\n#elif CONFIG_BLINK_LED_STRIP_BACKEND_SPI\n    led_strip_spi_config_t spi_config = {\n        .spi_bus = SPI2_HOST,\n        .flags.with_dma = true,\n    };\n    ESP_ERROR_CHECK(led_strip_new_spi_device(&strip_config, &spi_config, &led_strip));\n#else\n#error \"unsupported LED strip backend\"\n#endif\n    /* Set all LED off to clear all pixels */\n    led_strip_clear(led_strip);\n}\n\n#elif CONFIG_BLINK_LED_GPIO\n\nstatic void blink_led(void)\n{\n    /* Set the GPIO level according to the state (LOW or HIGH)*/\n    gpio_set_level(BLINK_GPIO, s_led_state);\n}\n\nstatic void configure_led(void)\n{\n    ESP_LOGI(TAG, \"Example configured to blink GPIO LED!\");\n    gpio_reset_pin(BLINK_GPIO);\n    /* Set the GPIO as a push/pull output */\n    gpio_set_direction(BLINK_GPIO, GPIO_MODE_OUTPUT);\n}\n\n#else\n#error \"unsupported LED type\"\n#endif\n\nvoid app_main(void)\n{\n\n    /* Configure the peripheral according to the LED type */\n    configure_led();\n\n    while (1) {\n        ESP_LOGI(TAG, \"Turning the LED %s!\", s_led_state == true ? \"ON\" : \"OFF\");\n        blink_led();\n        /* Toggle the LED state */\n        s_led_state = !s_led_state;\n        vTaskDelay(CONFIG_BLINK_PERIOD / portTICK_PERIOD_MS);\n    }\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/led/CMakeLists.txt",
+     "upstream_path": "examples/get-started/blink/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/CMakeLists.txt",
+     "bytes": 369,
+     "sha256": "895fddc13ba3e1f039c98af35b4542011a86372e6d4aaa06ac1fd053d3642c5c",
+     "text": "# The following five lines of boilerplate have to be in your project's\n# CMakeLists in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(blink)\n"
+    },
+    {
+     "name": "sdkconfig.defaults",
+     "rel": "sdkconfig.defaults",
+     "path": "examples/esp32/led/sdkconfig.defaults",
+     "upstream_path": "examples/get-started/blink/sdkconfig.defaults",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/sdkconfig.defaults",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/get-started/blink/sdkconfig.defaults",
+     "bytes": 44,
+     "sha256": "9c87f468052842b87a83c2c87451d147276f8d566ce6999b1843a8441ad8eaa7",
+     "text": "CONFIG_BLINK_LED_GPIO=y\nCONFIG_BLINK_GPIO=8\n"
+    }
+   ]
+  },
+  {
+   "topic": "breath",
+   "root": "examples/peripherals/ledc/ledc_fade",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/Kconfig.projbuild",
+    "main/ledc_fade_example_main.c",
+    "pytest_ledc_fade.py"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/breath/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/ledc/ledc_fade/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_fade/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_fade/main/CMakeLists.txt",
+     "bytes": 159,
+     "sha256": "cc995518d509d017742449e864059913a1445c45e8ff811ca7b9d2de0aa07db6",
+     "text": "idf_component_register(SRCS \"ledc_fade_example_main.c\"\n                    PRIV_REQUIRES esp_driver_ledc esp_driver_gpio\n                    INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__ledc_fade_example_main.c",
+     "rel": "main/ledc_fade_example_main.c",
+     "path": "examples/esp32/breath/main__ledc_fade_example_main.c",
+     "upstream_path": "examples/peripherals/ledc/ledc_fade/main/ledc_fade_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_fade/main/ledc_fade_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_fade/main/ledc_fade_example_main.c",
+     "bytes": 8335,
+     "sha256": "46db8f58a609985d024adcdb77447d62c992f518dff679f7c906a7f71ee4e81a",
+     "text": "/* LEDC (LED Controller) fade example\n\n   This example code is in the Public Domain (or CC0 licensed, at your option.)\n\n   Unless required by applicable law or agreed to in writing, this\n   software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR\n   CONDITIONS OF ANY KIND, either express or implied.\n*/\n#include <stdio.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"freertos/semphr.h\"\n#include \"driver/ledc.h\"\n#include \"esp_err.h\"\n\n/*\n * About this example\n *\n * 1. Start with initializing LEDC module:\n *    a. Set the timer of LEDC first, this determines the frequency\n *       and resolution of PWM.\n *    b. Then set the LEDC channel you want to use,\n *       and bind with one of the timers.\n *\n * 2. You need first to install a default fade function,\n *    then you can use fade APIs.\n *\n * 3. You can also set a target duty directly without fading.\n *\n * 4. LEDC channel GPIO numbers can be selected in menuconfig\n *    (Example Configuration). See README for default pin mapping.\n *    On ESP32, CH0/1 use the high speed channel group and CH2/3 use\n *    the low speed channel group. On other targets, all channels use\n *    the low speed channel group.\n *\n * 5. All the LEDC outputs change the duty repeatedly.\n *\n */\n#define LEDC_CH0_GPIO          CONFIG_LEDC_CH0_GPIO\n#define LEDC_CH1_GPIO          CONFIG_LEDC_CH1_GPIO\n#define LEDC_CH2_GPIO          CONFIG_LEDC_CH2_GPIO\n#define LEDC_CH3_GPIO          CONFIG_LEDC_CH3_GPIO\n\n#if CONFIG_IDF_TARGET_ESP32\n#define LEDC_HS_TIMER          LEDC_TIMER_0\n#define LEDC_HS_MODE           LEDC_HIGH_SPEED_MODE\n#define LEDC_HS_CH0_CHANNEL    LEDC_CHANNEL_0\n#define LEDC_HS_CH1_CHANNEL    LEDC_CHANNEL_1\n#define LEDC_LS_TIMER          LEDC_TIMER_1\n#define LEDC_LS_MODE           LEDC_LOW_SPEED_MODE\n#define LEDC_LS_CH2_CHANNEL    LEDC_CHANNEL_2\n#define LEDC_LS_CH3_CHANNEL    LEDC_CHANNEL_3\n#else\n#define LEDC_LS_TIMER          LEDC_TIMER_1\n#define LEDC_LS_MODE           LEDC_LOW_SPEED_MODE\n#define LEDC_LS_CH0_CHANNEL    LEDC_CHANNEL_0\n#define LEDC_LS_CH1_CHANNEL    LEDC_CHANNEL_1\n#define LEDC_LS_CH2_CHANNEL    LEDC_CHANNEL_2\n#define LEDC_LS_CH3_CHANNEL    LEDC_CHANNEL_3\n#endif\n\n#define LEDC_TEST_CH_NUM       (4)\n#define LEDC_TEST_DUTY         (4000)\n#define LEDC_TEST_FADE_TIME    (3000)\n\n/*\n * This callback function will be called when fade operation has ended\n * Use callback only if you are aware it is being called inside an ISR\n * Otherwise, you can use a semaphore to unblock tasks\n */\nstatic IRAM_ATTR bool cb_ledc_fade_end_event(const ledc_cb_param_t *param, void *user_arg)\n{\n    BaseType_t taskAwoken = pdFALSE;\n\n    if (param->event == LEDC_FADE_END_EVT) {\n        SemaphoreHandle_t counting_sem = (SemaphoreHandle_t) user_arg;\n        xSemaphoreGiveFromISR(counting_sem, &taskAwoken);\n    }\n\n    return (taskAwoken == pdTRUE);\n}\n\nvoid app_main(void)\n{\n    int ch;\n\n    /*\n     * Prepare and set configuration of timers\n     * that will be used by LED Controller\n     */\n    ledc_timer_config_t ledc_timer = {\n        .duty_resolution = LEDC_TIMER_13_BIT, // resolution of PWM duty\n        .freq_hz = 4000,                      // frequency of PWM signal\n        .speed_mode = LEDC_LS_MODE,           // timer mode\n        .timer_num = LEDC_LS_TIMER,            // timer index\n        .clk_cfg = LEDC_AUTO_CLK,              // Auto select the source clock\n    };\n    // Set configuration of timer0 for high speed channels\n    ledc_timer_config(&ledc_timer);\n#ifdef CONFIG_IDF_TARGET_ESP32\n    // Prepare and set configuration of timer1 for low speed channels\n    ledc_timer.speed_mode = LEDC_HS_MODE;\n    ledc_timer.timer_num = LEDC_HS_TIMER;\n    ledc_timer_config(&ledc_timer);\n#endif\n    /*\n     * Prepare individual configuration\n     * for each channel of LED Controller\n     * by selecting:\n     * - controller's channel number\n     * - output duty cycle, set initially to 0\n     * - GPIO number where LED is connected to\n     * - speed mode, either high or low\n     * - timer servicing selected channel\n     *   Note: if different channels use one timer,\n     *         then frequency and bit_num of these channels\n     *         will be the same\n     */\n    ledc_channel_config_t ledc_channel[LEDC_TEST_CH_NUM] = {\n#if CONFIG_IDF_TARGET_ESP32\n        {\n            .channel    = LEDC_HS_CH0_CHANNEL,\n            .duty       = 0,\n            .gpio_num   = LEDC_CH0_GPIO,\n            .speed_mode = LEDC_HS_MODE,\n            .hpoint     = 0,\n            .timer_sel  = LEDC_HS_TIMER,\n            .flags.output_invert = 0\n        },\n        {\n            .channel    = LEDC_HS_CH1_CHANNEL,\n            .duty       = 0,\n            .gpio_num   = LEDC_CH1_GPIO,\n            .speed_mode = LEDC_HS_MODE,\n            .hpoint     = 0,\n            .timer_sel  = LEDC_HS_TIMER,\n            .flags.output_invert = 0\n        },\n#else\n        {\n            .channel    = LEDC_LS_CH0_CHANNEL,\n            .duty       = 0,\n            .gpio_num   = LEDC_CH0_GPIO,\n            .speed_mode = LEDC_LS_MODE,\n            .hpoint     = 0,\n            .timer_sel  = LEDC_LS_TIMER,\n            .flags.output_invert = 0\n        },\n        {\n            .channel    = LEDC_LS_CH1_CHANNEL,\n            .duty       = 0,\n            .gpio_num   = LEDC_CH1_GPIO,\n            .speed_mode = LEDC_LS_MODE,\n            .hpoint     = 0,\n            .timer_sel  = LEDC_LS_TIMER,\n            .flags.output_invert = 0\n        },\n#endif\n        {\n            .channel    = LEDC_LS_CH2_CHANNEL,\n            .duty       = 0,\n            .gpio_num   = LEDC_CH2_GPIO,\n            .speed_mode = LEDC_LS_MODE,\n            .hpoint     = 0,\n            .timer_sel  = LEDC_LS_TIMER,\n            .flags.output_invert = 1\n        },\n        {\n            .channel    = LEDC_LS_CH3_CHANNEL,\n            .duty       = 0,\n            .gpio_num   = LEDC_CH3_GPIO,\n            .speed_mode = LEDC_LS_MODE,\n            .hpoint     = 0,\n            .timer_sel  = LEDC_LS_TIMER,\n            .flags.output_invert = 1\n        },\n    };\n\n    // Set LED Controller with previously prepared configuration\n    for (ch = 0; ch < LEDC_TEST_CH_NUM; ch++) {\n        ledc_channel_config(&ledc_channel[ch]);\n    }\n\n    // Initialize fade service.\n    ledc_fade_func_install(0);\n    ledc_cbs_t callbacks = {\n        .fade_cb = cb_ledc_fade_end_event\n    };\n    SemaphoreHandle_t counting_sem = xSemaphoreCreateCounting(LEDC_TEST_CH_NUM, 0);\n\n    for (ch = 0; ch < LEDC_TEST_CH_NUM; ch++) {\n        ledc_cb_register(ledc_channel[ch].speed_mode, ledc_channel[ch].channel, &callbacks, (void *) counting_sem);\n    }\n\n    while (1) {\n        printf(\"1. LEDC fade up to duty = %d\\n\", LEDC_TEST_DUTY);\n        for (ch = 0; ch < LEDC_TEST_CH_NUM; ch++) {\n            ledc_set_fade_with_time(ledc_channel[ch].speed_mode,\n                                    ledc_channel[ch].channel, LEDC_TEST_DUTY, LEDC_TEST_FADE_TIME);\n            ledc_fade_start(ledc_channel[ch].speed_mode,\n                            ledc_channel[ch].channel, LEDC_FADE_NO_WAIT);\n        }\n\n        for (int i = 0; i < LEDC_TEST_CH_NUM; i++) {\n            xSemaphoreTake(counting_sem, portMAX_DELAY);\n        }\n\n        printf(\"2. LEDC fade down to duty = 0\\n\");\n        for (ch = 0; ch < LEDC_TEST_CH_NUM; ch++) {\n            ledc_set_fade_with_time(ledc_channel[ch].speed_mode,\n                                    ledc_channel[ch].channel, 0, LEDC_TEST_FADE_TIME);\n            ledc_fade_start(ledc_channel[ch].speed_mode,\n                            ledc_channel[ch].channel, LEDC_FADE_NO_WAIT);\n        }\n\n        for (int i = 0; i < LEDC_TEST_CH_NUM; i++) {\n            xSemaphoreTake(counting_sem, portMAX_DELAY);\n        }\n\n        printf(\"3. LEDC set duty = %d without fade\\n\", LEDC_TEST_DUTY);\n        for (ch = 0; ch < LEDC_TEST_CH_NUM; ch++) {\n            ledc_set_duty(ledc_channel[ch].speed_mode, ledc_channel[ch].channel, LEDC_TEST_DUTY);\n            ledc_update_duty(ledc_channel[ch].speed_mode, ledc_channel[ch].channel);\n        }\n        vTaskDelay(1000 / portTICK_PERIOD_MS);\n\n        printf(\"4. LEDC set duty = 0 without fade\\n\");\n        for (ch = 0; ch < LEDC_TEST_CH_NUM; ch++) {\n            ledc_set_duty(ledc_channel[ch].speed_mode, ledc_channel[ch].channel, 0);\n            ledc_update_duty(ledc_channel[ch].speed_mode, ledc_channel[ch].channel);\n        }\n        vTaskDelay(1000 / portTICK_PERIOD_MS);\n    }\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/breath/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/ledc/ledc_fade/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_fade/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_fade/CMakeLists.txt",
+     "bytes": 368,
+     "sha256": "08ad91773e4ec006cfd94f87828596c49ad3dd53ea5808f8a5b156601f11882a",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(ledc_fade)\n"
+    }
+   ]
+  },
+  {
+   "topic": "pwm",
+   "root": "examples/peripherals/ledc/ledc_basic",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "image/ledc_pwm_signal.png",
+    "main/CMakeLists.txt",
+    "main/ledc_basic_example_main.c"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/pwm/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/ledc/ledc_basic/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_basic/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_basic/main/CMakeLists.txt",
+     "bytes": 167,
+     "sha256": "f84c1c04e8b4df07ca2e471328482a46658dcd6beaf90115c2af0face0b939d3",
+     "text": "idf_component_register(SRCS \"ledc_basic_example_main.c\"\n                    PRIV_REQUIRES esp_driver_ledc esp_driver_gpio esp_pm\n                    INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__ledc_basic_example_main.c",
+     "rel": "main/ledc_basic_example_main.c",
+     "path": "examples/esp32/pwm/main__ledc_basic_example_main.c",
+     "upstream_path": "examples/peripherals/ledc/ledc_basic/main/ledc_basic_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_basic/main/ledc_basic_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_basic/main/ledc_basic_example_main.c",
+     "bytes": 3114,
+     "sha256": "f3c425841748781aeff0b37877303e6c6a4be5a5bc699118db0f78b4d870b9ff",
+     "text": "/* LEDC (LED Controller) basic example\n\n   This example code is in the Public Domain (or CC0 licensed, at your option.)\n\n   Unless required by applicable law or agreed to in writing, this\n   software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR\n   CONDITIONS OF ANY KIND, either express or implied.\n*/\n#include <stdio.h>\n#include \"driver/ledc.h\"\n#include \"esp_err.h\"\n#include \"sdkconfig.h\"\n#include \"esp_pm.h\"\n\n#define LEDC_TIMER              LEDC_TIMER_0\n#define LEDC_MODE               LEDC_LOW_SPEED_MODE\n#define LEDC_OUTPUT_IO          (2) // Define the output GPIO\n#define LEDC_CHANNEL            LEDC_CHANNEL_0\n#define LEDC_DUTY_RES           LEDC_TIMER_13_BIT // Set duty resolution to 13 bits\n#define LEDC_DUTY               (4096) // Set duty to 50%. (2 ** 13) * 50% = 4096\n#if CONFIG_PM_ENABLE\n#define LEDC_CLK_SRC            LEDC_USE_RC_FAST_CLK // choose a clock source that can maintain during light sleep\n#define LEDC_FREQUENCY          (400) // Frequency in Hertz. Set frequency at 400 Hz\n#else\n#define LEDC_CLK_SRC            LEDC_AUTO_CLK\n#define LEDC_FREQUENCY          (4000) // Frequency in Hertz. Set frequency at 4 kHz\n#endif\n\n/* Warning:\n * For ESP32, ESP32S2, ESP32S3, ESP32C3, ESP32C2, ESP32C6, ESP32H2 (rev < 1.2), ESP32P4 (rev < 3.0) targets,\n * when LEDC_DUTY_RES selects the maximum duty resolution (i.e. value equal to SOC_LEDC_TIMER_BIT_WIDTH),\n * 100% duty cycle is not reachable (duty cannot be set to (2 ** SOC_LEDC_TIMER_BIT_WIDTH)).\n */\n\nstatic void example_ledc_init(void)\n{\n    // Prepare and then apply the LEDC PWM timer configuration\n    ledc_timer_config_t ledc_timer = {\n        .speed_mode       = LEDC_MODE,\n        .duty_resolution  = LEDC_DUTY_RES,\n        .timer_num        = LEDC_TIMER,\n        .freq_hz          = LEDC_FREQUENCY,  // Set output frequency at 4 kHz\n        .clk_cfg          = LEDC_CLK_SRC,\n    };\n    ESP_ERROR_CHECK(ledc_timer_config(&ledc_timer));\n\n    // Prepare and then apply the LEDC PWM channel configuration\n    ledc_channel_config_t ledc_channel = {\n        .speed_mode     = LEDC_MODE,\n        .channel        = LEDC_CHANNEL,\n        .timer_sel      = LEDC_TIMER,\n        .gpio_num       = LEDC_OUTPUT_IO,\n        .duty           = 0, // Set duty to 0%\n        .hpoint         = 0,\n#if CONFIG_PM_ENABLE\n        .sleep_mode     = LEDC_SLEEP_MODE_KEEP_ALIVE,\n#endif\n    };\n    ESP_ERROR_CHECK(ledc_channel_config(&ledc_channel));\n}\n\nvoid app_main(void)\n{\n#if CONFIG_PM_ENABLE\n    esp_pm_config_t pm_config = {\n        .max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,\n        .min_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,\n#if CONFIG_FREERTOS_USE_TICKLESS_IDLE\n        .light_sleep_enable = true\n#endif\n    };\n    ESP_ERROR_CHECK(esp_pm_configure(&pm_config));\n#endif\n    // Set the LEDC peripheral configuration\n    example_ledc_init();\n    // Set duty to 50%\n    ESP_ERROR_CHECK(ledc_set_duty(LEDC_MODE, LEDC_CHANNEL, LEDC_DUTY));\n    // Update duty to apply the new value\n    ESP_ERROR_CHECK(ledc_update_duty(LEDC_MODE, LEDC_CHANNEL));\n    printf(\"Generated a %d Hz signal on GPIO %d\\n\", LEDC_FREQUENCY, LEDC_OUTPUT_IO);\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/pwm/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/ledc/ledc_basic/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_basic/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/ledc/ledc_basic/CMakeLists.txt",
+     "bytes": 363,
+     "sha256": "a10828f7f39bebe1371a09d89fb5bdd648b9a93a94e378f73eba42c03be4a0e4",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(ledc)\n"
+    }
+   ]
+  },
+  {
+   "topic": "timer",
+   "root": "examples/peripherals/timer_group/gptimer",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/gptimer_example_main.c",
+    "pytest_gptimer_example.py",
+    "sdkconfig.defaults"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/timer/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/timer_group/gptimer/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/main/CMakeLists.txt",
+     "bytes": 150,
+     "sha256": "757d8ebe053eba446963b78e7f305c5bcc6c06915e0ec78c3eb2987fd98db280",
+     "text": "idf_component_register(SRCS \"gptimer_example_main.c\"\n                       PRIV_REQUIRES esp_driver_gptimer\n                       INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__gptimer_example_main.c",
+     "rel": "main/gptimer_example_main.c",
+     "path": "examples/esp32/timer/main__gptimer_example_main.c",
+     "upstream_path": "examples/peripherals/timer_group/gptimer/main/gptimer_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/main/gptimer_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/main/gptimer_example_main.c",
+     "bytes": 6004,
+     "sha256": "85c8a9b4c2ce25430b4b6097c5a999403c122c5bdc12ed1eb901450326ebb67b",
+     "text": "/*\n * SPDX-FileCopyrightText: 2010-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: CC0-1.0\n */\n\n#include <stdio.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"freertos/queue.h\"\n#include \"driver/gptimer.h\"\n#include \"esp_log.h\"\n\nstatic const char *TAG = \"example\";\n\ntypedef struct {\n    uint64_t event_count;\n} example_queue_element_t;\n\nstatic bool IRAM_ATTR example_timer_on_alarm_cb_v1(gptimer_handle_t timer, const gptimer_alarm_event_data_t *edata, void *user_data)\n{\n    BaseType_t high_task_awoken = pdFALSE;\n    QueueHandle_t queue = (QueueHandle_t)user_data;\n    // stop timer immediately\n    gptimer_stop(timer);\n    // Retrieve count value and send to queue\n    example_queue_element_t ele = {\n        .event_count = edata->count_value\n    };\n    xQueueSendFromISR(queue, &ele, &high_task_awoken);\n    // return whether we need to yield at the end of ISR\n    return (high_task_awoken == pdTRUE);\n}\n\nstatic bool IRAM_ATTR example_timer_on_alarm_cb_v2(gptimer_handle_t timer, const gptimer_alarm_event_data_t *edata, void *user_data)\n{\n    BaseType_t high_task_awoken = pdFALSE;\n    QueueHandle_t queue = (QueueHandle_t)user_data;\n    // Retrieve count value and send to queue\n    example_queue_element_t ele = {\n        .event_count = edata->count_value\n    };\n    xQueueSendFromISR(queue, &ele, &high_task_awoken);\n    // return whether we need to yield at the end of ISR\n    return (high_task_awoken == pdTRUE);\n}\n\nstatic bool IRAM_ATTR example_timer_on_alarm_cb_v3(gptimer_handle_t timer, const gptimer_alarm_event_data_t *edata, void *user_data)\n{\n    BaseType_t high_task_awoken = pdFALSE;\n    QueueHandle_t queue = (QueueHandle_t)user_data;\n    // Retrieve count value and send to queue\n    example_queue_element_t ele = {\n        .event_count = edata->count_value\n    };\n    xQueueSendFromISR(queue, &ele, &high_task_awoken);\n    // reconfigure alarm value\n    gptimer_alarm_config_t alarm_config = {\n        .alarm_count = edata->alarm_value + 1000000, // alarm in next 1s\n    };\n    gptimer_set_alarm_action(timer, &alarm_config);\n    // return whether we need to yield at the end of ISR\n    return (high_task_awoken == pdTRUE);\n}\n\nvoid app_main(void)\n{\n    example_queue_element_t ele;\n    QueueHandle_t queue = xQueueCreate(10, sizeof(example_queue_element_t));\n    if (!queue) {\n        ESP_LOGE(TAG, \"Creating queue failed\");\n        return;\n    }\n\n    ESP_LOGI(TAG, \"Create timer handle\");\n    gptimer_handle_t gptimer = NULL;\n    gptimer_config_t timer_config = {\n        .clk_src = GPTIMER_CLK_SRC_DEFAULT,\n        .direction = GPTIMER_COUNT_UP,\n        .resolution_hz = 1000000, // 1MHz, 1 tick=1us\n    };\n    ESP_ERROR_CHECK(gptimer_new_timer(&timer_config, &gptimer));\n\n    gptimer_event_callbacks_t cbs = {\n        .on_alarm = example_timer_on_alarm_cb_v1,\n    };\n    ESP_ERROR_CHECK(gptimer_register_event_callbacks(gptimer, &cbs, queue));\n\n    ESP_LOGI(TAG, \"Enable timer\");\n    ESP_ERROR_CHECK(gptimer_enable(gptimer));\n\n    ESP_LOGI(TAG, \"Start timer, stop it at alarm event\");\n    gptimer_alarm_config_t alarm_config1 = {\n        .alarm_count = 1000000, // period = 1s\n    };\n    ESP_ERROR_CHECK(gptimer_set_alarm_action(gptimer, &alarm_config1));\n    ESP_ERROR_CHECK(gptimer_start(gptimer));\n    if (xQueueReceive(queue, &ele, pdMS_TO_TICKS(2000))) {\n        ESP_LOGI(TAG, \"Timer stopped, count=%llu\", ele.event_count);\n    } else {\n        ESP_LOGW(TAG, \"Missed one count event\");\n    }\n\n    ESP_LOGI(TAG, \"Set count value\");\n    ESP_ERROR_CHECK(gptimer_set_raw_count(gptimer, 100));\n    ESP_LOGI(TAG, \"Get count value\");\n    uint64_t count;\n    ESP_ERROR_CHECK(gptimer_get_raw_count(gptimer, &count));\n    ESP_LOGI(TAG, \"Timer count value=%llu\", count);\n\n    // before updating the alarm callback, we should make sure the timer is not in the enable state\n    ESP_LOGI(TAG, \"Disable timer\");\n    ESP_ERROR_CHECK(gptimer_disable(gptimer));\n    // set a new callback function\n    cbs.on_alarm = example_timer_on_alarm_cb_v2;\n    ESP_ERROR_CHECK(gptimer_register_event_callbacks(gptimer, &cbs, queue));\n    ESP_LOGI(TAG, \"Enable timer\");\n    ESP_ERROR_CHECK(gptimer_enable(gptimer));\n\n    ESP_LOGI(TAG, \"Start timer, auto-reload at alarm event\");\n    gptimer_alarm_config_t alarm_config2 = {\n        .reload_count = 0,\n        .alarm_count = 1000000, // period = 1s\n        .flags.auto_reload_on_alarm = true,\n    };\n    ESP_ERROR_CHECK(gptimer_set_alarm_action(gptimer, &alarm_config2));\n    ESP_ERROR_CHECK(gptimer_start(gptimer));\n    int record = 4;\n    while (record) {\n        if (xQueueReceive(queue, &ele, pdMS_TO_TICKS(2000))) {\n            ESP_LOGI(TAG, \"Timer reloaded, count=%llu\", ele.event_count);\n            record--;\n        } else {\n            ESP_LOGW(TAG, \"Missed one count event\");\n        }\n    }\n    ESP_LOGI(TAG, \"Stop timer\");\n    ESP_ERROR_CHECK(gptimer_stop(gptimer));\n\n    ESP_LOGI(TAG, \"Disable timer\");\n    ESP_ERROR_CHECK(gptimer_disable(gptimer));\n    cbs.on_alarm = example_timer_on_alarm_cb_v3;\n    ESP_ERROR_CHECK(gptimer_register_event_callbacks(gptimer, &cbs, queue));\n    ESP_LOGI(TAG, \"Enable timer\");\n    ESP_ERROR_CHECK(gptimer_enable(gptimer));\n\n    ESP_LOGI(TAG, \"Start timer, update alarm value dynamically\");\n    gptimer_alarm_config_t alarm_config3 = {\n        .alarm_count = 1000000, // period = 1s\n    };\n    ESP_ERROR_CHECK(gptimer_set_alarm_action(gptimer, &alarm_config3));\n    ESP_ERROR_CHECK(gptimer_start(gptimer));\n    record = 4;\n    while (record) {\n        if (xQueueReceive(queue, &ele, pdMS_TO_TICKS(2000))) {\n            ESP_LOGI(TAG, \"Timer alarmed, count=%llu\", ele.event_count);\n            record--;\n        } else {\n            ESP_LOGW(TAG, \"Missed one count event\");\n        }\n    }\n\n    ESP_LOGI(TAG, \"Stop timer\");\n    ESP_ERROR_CHECK(gptimer_stop(gptimer));\n    ESP_LOGI(TAG, \"Disable timer\");\n    ESP_ERROR_CHECK(gptimer_disable(gptimer));\n    ESP_LOGI(TAG, \"Delete timer\");\n    ESP_ERROR_CHECK(gptimer_del_timer(gptimer));\n\n    vQueueDelete(queue);\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/timer/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/timer_group/gptimer/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/CMakeLists.txt",
+     "bytes": 366,
+     "sha256": "578f25eede5a0d3d6a17a2e998792bde92754f0b17f395191a511e2d19f2eb4d",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(gptimer)\n"
+    },
+    {
+     "name": "sdkconfig.defaults",
+     "rel": "sdkconfig.defaults",
+     "path": "examples/esp32/timer/sdkconfig.defaults",
+     "upstream_path": "examples/peripherals/timer_group/gptimer/sdkconfig.defaults",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/sdkconfig.defaults",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/timer_group/gptimer/sdkconfig.defaults",
+     "bytes": 275,
+     "sha256": "49bfac874f9102a747cf726b1e09211cac29589476d9888f4712f59a5baeb367",
+     "text": "# This file was generated using idf.py save-defconfig. It can be edited manually.\n# Espressif IoT Development Framework (ESP-IDF) Project Minimal Configuration\n#\n\n# Disable nano printf, because we need to print the timer count in %llu format\nCONFIG_LIBC_NEWLIB_NANO_FORMAT=n\n"
+    }
+   ]
+  },
+  {
+   "topic": "uart",
+   "root": "examples/peripherals/uart/uart_echo",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/Kconfig.projbuild",
+    "main/uart_echo_example_main.c"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/uart/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/uart/uart_echo/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/uart/uart_echo/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/uart/uart_echo/main/CMakeLists.txt",
+     "bytes": 154,
+     "sha256": "96fd51a04e876c85301119e8f617d6956e0d231eb14f11c3879807f0a27c9258",
+     "text": "idf_component_register(SRCS \"uart_echo_example_main.c\"\n                    REQUIRES esp_driver_uart esp_driver_gpio\n                    INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__uart_echo_example_main.c",
+     "rel": "main/uart_echo_example_main.c",
+     "path": "examples/esp32/uart/main__uart_echo_example_main.c",
+     "upstream_path": "examples/peripherals/uart/uart_echo/main/uart_echo_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/uart/uart_echo/main/uart_echo_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/uart/uart_echo/main/uart_echo_example_main.c",
+     "bytes": 2721,
+     "sha256": "573aac433eaf223af1b12d924e2997012d57e8fc579d918250f3c4221df01253",
+     "text": "/* UART Echo Example\n\n   This example code is in the Public Domain (or CC0 licensed, at your option.)\n\n   Unless required by applicable law or agreed to in writing, this\n   software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR\n   CONDITIONS OF ANY KIND, either express or implied.\n*/\n#include <stdio.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"driver/uart.h\"\n#include \"driver/gpio.h\"\n#include \"sdkconfig.h\"\n#include \"esp_log.h\"\n\n/**\n * This is an example which echos any data it receives on configured UART back to the sender,\n * with hardware flow control turned off. It does not use UART driver event queue.\n *\n * - Port: configured UART\n * - Receive (Rx) buffer: on\n * - Transmit (Tx) buffer: off\n * - Flow control: off\n * - Event queue: off\n * - Pin assignment: see defines below (See Kconfig)\n */\n\n#define ECHO_TEST_TXD (CONFIG_EXAMPLE_UART_TXD)\n#define ECHO_TEST_RXD (CONFIG_EXAMPLE_UART_RXD)\n#define ECHO_TEST_RTS (UART_PIN_NO_CHANGE)\n#define ECHO_TEST_CTS (UART_PIN_NO_CHANGE)\n\n#define ECHO_UART_PORT_NUM      (CONFIG_EXAMPLE_UART_PORT_NUM)\n#define ECHO_UART_BAUD_RATE     (CONFIG_EXAMPLE_UART_BAUD_RATE)\n#define ECHO_TASK_STACK_SIZE    (CONFIG_EXAMPLE_TASK_STACK_SIZE)\n\nstatic const char *TAG = \"UART TEST\";\n\n#define BUF_SIZE (1024)\n\nstatic void echo_task(void *arg)\n{\n    /* Configure parameters of an UART driver,\n     * communication pins and install the driver */\n    uart_config_t uart_config = {\n        .baud_rate = ECHO_UART_BAUD_RATE,\n        .data_bits = UART_DATA_8_BITS,\n        .parity    = UART_PARITY_DISABLE,\n        .stop_bits = UART_STOP_BITS_1,\n        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,\n        .source_clk = UART_SCLK_DEFAULT,\n    };\n    int intr_alloc_flags = 0;\n\n#if CONFIG_UART_ISR_IN_IRAM\n    intr_alloc_flags = ESP_INTR_FLAG_IRAM;\n#endif\n\n    ESP_ERROR_CHECK(uart_driver_install(ECHO_UART_PORT_NUM, BUF_SIZE * 2, 0, 0, NULL, intr_alloc_flags));\n    ESP_ERROR_CHECK(uart_param_config(ECHO_UART_PORT_NUM, &uart_config));\n    ESP_ERROR_CHECK(uart_set_pin(ECHO_UART_PORT_NUM, ECHO_TEST_TXD, ECHO_TEST_RXD, ECHO_TEST_RTS, ECHO_TEST_CTS));\n\n    // Configure a temporary buffer for the incoming data\n    uint8_t *data = (uint8_t *) malloc(BUF_SIZE);\n\n    while (1) {\n        // Read data from the UART\n        int len = uart_read_bytes(ECHO_UART_PORT_NUM, data, (BUF_SIZE - 1), 20 / portTICK_PERIOD_MS);\n        // Write data back to the UART\n        uart_write_bytes(ECHO_UART_PORT_NUM, (const char *) data, len);\n        if (len) {\n            data[len] = '\\0';\n            ESP_LOGI(TAG, \"Recv str: %s\", (char *) data);\n        }\n    }\n}\n\nvoid app_main(void)\n{\n    xTaskCreate(echo_task, \"uart_echo_task\", ECHO_TASK_STACK_SIZE, NULL, 10, NULL);\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/uart/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/uart/uart_echo/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/uart/uart_echo/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/uart/uart_echo/CMakeLists.txt",
+     "bytes": 368,
+     "sha256": "02bdac6ce6fd49028b3f3b680194a4e7d3521e377a21efa9ef3854f20ca46b00",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(uart_echo)\n"
+    }
+   ]
+  },
+  {
+   "topic": "exti",
+   "root": "examples/peripherals/gpio/generic_gpio",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/Kconfig.projbuild",
+    "main/gpio_example_main.c",
+    "pytest_generic_gpio_example.py"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/exti/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/gpio/generic_gpio/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/gpio/generic_gpio/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/gpio/generic_gpio/main/CMakeLists.txt",
+     "bytes": 88,
+     "sha256": "a0d1584e66fb240c9f2031f8ba6e38b5482bec5799b7f42bfbc7ecc59a950e2c",
+     "text": "idf_component_register(SRCS \"gpio_example_main.c\"\n                    INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__gpio_example_main.c",
+     "rel": "main/gpio_example_main.c",
+     "path": "examples/esp32/exti/main__gpio_example_main.c",
+     "upstream_path": "examples/peripherals/gpio/generic_gpio/main/gpio_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/gpio/generic_gpio/main/gpio_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/gpio/generic_gpio/main/gpio_example_main.c",
+     "bytes": 4534,
+     "sha256": "64cc3c1e28607dfa4ea411efe9c16cd83e07b93336ba9c499f8de530c5eabd67",
+     "text": "/*\n * SPDX-FileCopyrightText: 2020-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n\n#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n#include <inttypes.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"freertos/queue.h\"\n#include \"driver/gpio.h\"\n\n/**\n * Brief:\n * This test code shows how to configure gpio and how to use gpio interrupt.\n *\n * GPIO status:\n * GPIO_OUTPUT_IO_0: output\n * GPIO_OUTPUT_IO_1: output\n * GPIO_INPUT_IO_0:  input, pulled up, interrupt from rising edge and falling edge\n * GPIO_INPUT_IO_1:  input, pulled up, interrupt from rising edge.\n *\n * Note. You can check the default GPIO pins to be used in menuconfig, and the IOs can be changed.\n *\n * Test:\n * Connect GPIO_OUTPUT_IO_0 with GPIO_INPUT_IO_0\n * Connect GPIO_OUTPUT_IO_1 with GPIO_INPUT_IO_1\n * Generate pulses on GPIO_OUTPUT_IO_0/1, that triggers interrupt on GPIO_INPUT_IO_0/1\n *\n */\n\n#define GPIO_OUTPUT_IO_0    CONFIG_GPIO_OUTPUT_0\n#define GPIO_OUTPUT_IO_1    CONFIG_GPIO_OUTPUT_1\n#define GPIO_OUTPUT_PIN_SEL  ((1ULL<<GPIO_OUTPUT_IO_0) | (1ULL<<GPIO_OUTPUT_IO_1))\n/*\n * Let's say, GPIO_OUTPUT_IO_0=18, GPIO_OUTPUT_IO_1=19\n * In binary representation,\n * 1ULL<<GPIO_OUTPUT_IO_0 is equal to 0000000000000000000001000000000000000000 and\n * 1ULL<<GPIO_OUTPUT_IO_1 is equal to 0000000000000000000010000000000000000000\n * GPIO_OUTPUT_PIN_SEL                0000000000000000000011000000000000000000\n * */\n#define GPIO_INPUT_IO_0     CONFIG_GPIO_INPUT_0\n#define GPIO_INPUT_IO_1     CONFIG_GPIO_INPUT_1\n#define GPIO_INPUT_PIN_SEL  ((1ULL<<GPIO_INPUT_IO_0) | (1ULL<<GPIO_INPUT_IO_1))\n/*\n * Let's say, GPIO_INPUT_IO_0=4, GPIO_INPUT_IO_1=5\n * In binary representation,\n * 1ULL<<GPIO_INPUT_IO_0 is equal to 0000000000000000000000000000000000010000 and\n * 1ULL<<GPIO_INPUT_IO_1 is equal to 0000000000000000000000000000000000100000\n * GPIO_INPUT_PIN_SEL                0000000000000000000000000000000000110000\n * */\n#define ESP_INTR_FLAG_DEFAULT 0\n\nstatic QueueHandle_t gpio_evt_queue = NULL;\n\nstatic void IRAM_ATTR gpio_isr_handler(void* arg)\n{\n    uint32_t gpio_num = (uint32_t) arg;\n    xQueueSendFromISR(gpio_evt_queue, &gpio_num, NULL);\n}\n\nstatic void gpio_task_example(void* arg)\n{\n    uint32_t io_num;\n    for (;;) {\n        if (xQueueReceive(gpio_evt_queue, &io_num, portMAX_DELAY)) {\n            printf(\"GPIO[%\"PRIu32\"] intr, val: %d\\n\", io_num, gpio_get_level(io_num));\n        }\n    }\n}\n\nvoid app_main(void)\n{\n    //zero-initialize the config structure.\n    gpio_config_t io_conf = {};\n    //disable interrupt\n    io_conf.intr_type = GPIO_INTR_DISABLE;\n    //set as output mode\n    io_conf.mode = GPIO_MODE_OUTPUT;\n    //bit mask of the pins that you want to set,e.g.GPIO18/19\n    io_conf.pin_bit_mask = GPIO_OUTPUT_PIN_SEL;\n    //disable pull-down mode\n    io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;\n    //disable pull-up mode\n    io_conf.pull_up_en = GPIO_PULLUP_DISABLE;\n    //configure GPIO with the given settings\n    gpio_config(&io_conf);\n\n    //interrupt of rising edge\n    io_conf.intr_type = GPIO_INTR_POSEDGE;\n    //bit mask of the pins, use GPIO4/5 here\n    io_conf.pin_bit_mask = GPIO_INPUT_PIN_SEL;\n    //set as input mode\n    io_conf.mode = GPIO_MODE_INPUT;\n    //enable pull-up mode\n    io_conf.pull_up_en = GPIO_PULLUP_ENABLE;\n    gpio_config(&io_conf);\n\n    //change gpio interrupt type for one pin\n    gpio_set_intr_type(GPIO_INPUT_IO_0, GPIO_INTR_ANYEDGE);\n\n    //create a queue to handle gpio event from isr\n    gpio_evt_queue = xQueueCreate(10, sizeof(uint32_t));\n    //start gpio task\n    xTaskCreate(gpio_task_example, \"gpio_task_example\", 2048, NULL, 10, NULL);\n\n    //install gpio isr service\n    gpio_install_isr_service(ESP_INTR_FLAG_DEFAULT);\n    //hook isr handler for specific gpio pin\n    gpio_isr_handler_add(GPIO_INPUT_IO_0, gpio_isr_handler, (void*) GPIO_INPUT_IO_0);\n    //hook isr handler for specific gpio pin\n    gpio_isr_handler_add(GPIO_INPUT_IO_1, gpio_isr_handler, (void*) GPIO_INPUT_IO_1);\n\n    //remove isr handler for gpio number.\n    gpio_isr_handler_remove(GPIO_INPUT_IO_0);\n    //hook isr handler for specific gpio pin again\n    gpio_isr_handler_add(GPIO_INPUT_IO_0, gpio_isr_handler, (void*) GPIO_INPUT_IO_0);\n\n    printf(\"Minimum free heap size: %\"PRIu32\" bytes\\n\", esp_get_minimum_free_heap_size());\n\n    int cnt = 0;\n    while (1) {\n        printf(\"cnt: %d\\n\", cnt++);\n        vTaskDelay(1000 / portTICK_PERIOD_MS);\n        gpio_set_level(GPIO_OUTPUT_IO_0, cnt % 2);\n        gpio_set_level(GPIO_OUTPUT_IO_1, cnt % 2);\n    }\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/exti/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/gpio/generic_gpio/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/gpio/generic_gpio/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/gpio/generic_gpio/CMakeLists.txt",
+     "bytes": 371,
+     "sha256": "2325b3174e2c09846b096545c4b10031a28980e02a35185ce6460e29a95f5b14",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(generic_gpio)\n"
+    }
+   ]
+  },
+  {
+   "topic": "adc",
+   "root": "examples/peripherals/adc/oneshot_read",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/oneshot_read_main.c",
+    "pytest_adc_oneshot.py",
+    "sdkconfig.ci",
+    "sdkconfig.ci.esp32c2_xtal26m"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/adc/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/adc/oneshot_read/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/adc/oneshot_read/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/adc/oneshot_read/main/CMakeLists.txt",
+     "bytes": 130,
+     "sha256": "698d7fb5f303b5dbdc22b8861731ab3a847450abba23a7ead7736aa0c069597e",
+     "text": "idf_component_register(SRCS \"oneshot_read_main.c\"\n                    PRIV_REQUIRES esp_adc\n                    INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__oneshot_read_main.c",
+     "rel": "main/oneshot_read_main.c",
+     "path": "examples/esp32/adc/main__oneshot_read_main.c",
+     "upstream_path": "examples/peripherals/adc/oneshot_read/main/oneshot_read_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/adc/oneshot_read/main/oneshot_read_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/adc/oneshot_read/main/oneshot_read_main.c",
+     "bytes": 7678,
+     "sha256": "52d403ef67f432112a614e5a1a0fd97e9c730a35fe3b7f33d234a8ed15dc7993",
+     "text": "/*\n * SPDX-FileCopyrightText: 2022-2026 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"soc/soc_caps.h\"\n#include \"esp_log.h\"\n#include \"esp_adc/adc_oneshot.h\"\n#include \"esp_adc/adc_cali.h\"\n#include \"esp_adc/adc_cali_scheme.h\"\n\nconst static char *TAG = \"EXAMPLE\";\n\n/*---------------------------------------------------------------\n        ADC General Macros\n---------------------------------------------------------------*/\n//ADC1 Channels\n#if CONFIG_IDF_TARGET_ESP32\n#define EXAMPLE_ADC1_CHAN0          ADC_CHANNEL_4\n#define EXAMPLE_ADC1_CHAN1          ADC_CHANNEL_5\n#else\n#define EXAMPLE_ADC1_CHAN0          ADC_CHANNEL_2\n#define EXAMPLE_ADC1_CHAN1          ADC_CHANNEL_3\n#endif\n\n#if (SOC_ADC_PERIPH_NUM >= 2) && !CONFIG_IDF_TARGET_ESP32C3\n/**\n * On ESP32C3, ADC2 is no longer supported, due to its HW limitation.\n * Search for errata on espressif website for more details.\n */\n#define EXAMPLE_USE_ADC2            1\n#endif\n\n#if EXAMPLE_USE_ADC2\n//ADC2 Channels\n#define EXAMPLE_ADC2_CHAN0          ADC_CHANNEL_0\n#endif  //#if EXAMPLE_USE_ADC2\n\n#if SOC_ADC_ATTEN_NUM <= 1\n#define EXAMPLE_ADC_ATTEN           ADC_ATTEN_DB_0\n#else\n#define EXAMPLE_ADC_ATTEN           ADC_ATTEN_DB_12\n#endif\n\nstatic int adc_raw[2][10];\nstatic int voltage[2][10];\nstatic bool example_adc_calibration_init(adc_unit_t unit, adc_channel_t channel, adc_atten_t atten, adc_cali_handle_t *out_handle);\nstatic void example_adc_calibration_deinit(adc_cali_handle_t handle);\n\nvoid app_main(void)\n{\n    //-------------ADC1 Init---------------//\n    adc_oneshot_unit_handle_t adc1_handle;\n    adc_oneshot_unit_init_cfg_t init_config1 = {\n        .unit_id = ADC_UNIT_1,\n    };\n    ESP_ERROR_CHECK(adc_oneshot_new_unit(&init_config1, &adc1_handle));\n\n    //-------------ADC1 Config---------------//\n    adc_oneshot_chan_cfg_t config = {\n        .atten = EXAMPLE_ADC_ATTEN,\n        .bitwidth = ADC_BITWIDTH_DEFAULT,\n    };\n    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, EXAMPLE_ADC1_CHAN0, &config));\n    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, EXAMPLE_ADC1_CHAN1, &config));\n\n    //-------------ADC1 Calibration Init---------------//\n    adc_cali_handle_t adc1_cali_chan0_handle = NULL;\n    adc_cali_handle_t adc1_cali_chan1_handle = NULL;\n    bool do_calibration1_chan0 = example_adc_calibration_init(ADC_UNIT_1, EXAMPLE_ADC1_CHAN0, EXAMPLE_ADC_ATTEN, &adc1_cali_chan0_handle);\n    bool do_calibration1_chan1 = example_adc_calibration_init(ADC_UNIT_1, EXAMPLE_ADC1_CHAN1, EXAMPLE_ADC_ATTEN, &adc1_cali_chan1_handle);\n\n#if EXAMPLE_USE_ADC2\n    //-------------ADC2 Init---------------//\n    adc_oneshot_unit_handle_t adc2_handle;\n    adc_oneshot_unit_init_cfg_t init_config2 = {\n        .unit_id = ADC_UNIT_2,\n        .ulp_mode = ADC_ULP_MODE_DISABLE,\n    };\n    ESP_ERROR_CHECK(adc_oneshot_new_unit(&init_config2, &adc2_handle));\n\n    //-------------ADC2 Calibration Init---------------//\n    adc_cali_handle_t adc2_cali_handle = NULL;\n    bool do_calibration2 = example_adc_calibration_init(ADC_UNIT_2, EXAMPLE_ADC2_CHAN0, EXAMPLE_ADC_ATTEN, &adc2_cali_handle);\n\n    //-------------ADC2 Config---------------//\n    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc2_handle, EXAMPLE_ADC2_CHAN0, &config));\n#endif  //#if EXAMPLE_USE_ADC2\n\n    while (1) {\n        ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, EXAMPLE_ADC1_CHAN0, &adc_raw[0][0]));\n        ESP_LOGI(TAG, \"ADC%d Channel[%d] Raw Data: %d\", ADC_UNIT_1 + 1, EXAMPLE_ADC1_CHAN0, adc_raw[0][0]);\n        if (do_calibration1_chan0) {\n            ESP_ERROR_CHECK(adc_cali_chan_raw_to_voltage(adc1_cali_chan0_handle, EXAMPLE_ADC1_CHAN0, adc_raw[0][0], &voltage[0][0]));\n            ESP_LOGI(TAG, \"ADC%d Channel[%d] Cali Voltage: %d mV\", ADC_UNIT_1 + 1, EXAMPLE_ADC1_CHAN0, voltage[0][0]);\n        }\n        vTaskDelay(pdMS_TO_TICKS(1000));\n\n        ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, EXAMPLE_ADC1_CHAN1, &adc_raw[0][1]));\n        ESP_LOGI(TAG, \"ADC%d Channel[%d] Raw Data: %d\", ADC_UNIT_1 + 1, EXAMPLE_ADC1_CHAN1, adc_raw[0][1]);\n        if (do_calibration1_chan1) {\n            ESP_ERROR_CHECK(adc_cali_chan_raw_to_voltage(adc1_cali_chan1_handle, EXAMPLE_ADC1_CHAN1, adc_raw[0][1], &voltage[0][1]));\n            ESP_LOGI(TAG, \"ADC%d Channel[%d] Cali Voltage: %d mV\", ADC_UNIT_1 + 1, EXAMPLE_ADC1_CHAN1, voltage[0][1]);\n        }\n        vTaskDelay(pdMS_TO_TICKS(1000));\n\n#if EXAMPLE_USE_ADC2\n        ESP_ERROR_CHECK(adc_oneshot_read(adc2_handle, EXAMPLE_ADC2_CHAN0, &adc_raw[1][0]));\n        ESP_LOGI(TAG, \"ADC%d Channel[%d] Raw Data: %d\", ADC_UNIT_2 + 1, EXAMPLE_ADC2_CHAN0, adc_raw[1][0]);\n        if (do_calibration2) {\n            ESP_ERROR_CHECK(adc_cali_chan_raw_to_voltage(adc2_cali_handle, EXAMPLE_ADC2_CHAN0, adc_raw[1][0], &voltage[1][0]));\n            ESP_LOGI(TAG, \"ADC%d Channel[%d] Cali Voltage: %d mV\", ADC_UNIT_2 + 1, EXAMPLE_ADC2_CHAN0, voltage[1][0]);\n        }\n        vTaskDelay(pdMS_TO_TICKS(1000));\n#endif  //#if EXAMPLE_USE_ADC2\n    }\n\n    //Tear Down\n    ESP_ERROR_CHECK(adc_oneshot_del_unit(adc1_handle));\n    if (do_calibration1_chan0) {\n        example_adc_calibration_deinit(adc1_cali_chan0_handle);\n    }\n    if (do_calibration1_chan1) {\n        example_adc_calibration_deinit(adc1_cali_chan1_handle);\n    }\n\n#if EXAMPLE_USE_ADC2\n    ESP_ERROR_CHECK(adc_oneshot_del_unit(adc2_handle));\n    if (do_calibration2) {\n        example_adc_calibration_deinit(adc2_cali_handle);\n    }\n#endif //#if EXAMPLE_USE_ADC2\n}\n\n/*---------------------------------------------------------------\n        ADC Calibration\n---------------------------------------------------------------*/\nstatic bool example_adc_calibration_init(adc_unit_t unit, adc_channel_t channel, adc_atten_t atten, adc_cali_handle_t *out_handle)\n{\n    adc_cali_handle_t handle = NULL;\n    esp_err_t ret = ESP_FAIL;\n    bool calibrated = false;\n\n#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED\n    if (!calibrated) {\n        ESP_LOGI(TAG, \"calibration scheme version is %s\", \"Curve Fitting\");\n        adc_cali_curve_fitting_config_t cali_config = {\n            .unit_id = unit,\n            .chan = channel,\n            .atten = atten,\n            .bitwidth = ADC_BITWIDTH_DEFAULT,\n        };\n        ret = adc_cali_create_scheme_curve_fitting(&cali_config, &handle);\n        if (ret == ESP_OK) {\n            calibrated = true;\n        }\n    }\n#endif\n\n#if ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED\n    if (!calibrated) {\n        ESP_LOGI(TAG, \"calibration scheme version is %s\", \"Line Fitting\");\n        adc_cali_line_fitting_config_t cali_config = {\n            .unit_id = unit,\n            .atten = atten,\n            .bitwidth = ADC_BITWIDTH_DEFAULT,\n        };\n        ret = adc_cali_create_scheme_line_fitting(&cali_config, &handle);\n        if (ret == ESP_OK) {\n            calibrated = true;\n        }\n    }\n#endif\n\n    *out_handle = handle;\n    if (ret == ESP_OK) {\n        ESP_LOGI(TAG, \"Calibration Success\");\n    } else if (ret == ESP_ERR_NOT_SUPPORTED || !calibrated) {\n        ESP_LOGW(TAG, \"eFuse not burnt, skip ADC calibration\");\n    } else {\n        ESP_LOGE(TAG, \"Invalid arg or no memory\");\n    }\n\n    return calibrated;\n}\n\nstatic void example_adc_calibration_deinit(adc_cali_handle_t handle)\n{\n#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED\n    ESP_LOGI(TAG, \"deregister %s calibration scheme\", \"Curve Fitting\");\n    ESP_ERROR_CHECK(adc_cali_delete_scheme_curve_fitting(handle));\n\n#elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED\n    ESP_LOGI(TAG, \"deregister %s calibration scheme\", \"Line Fitting\");\n    ESP_ERROR_CHECK(adc_cali_delete_scheme_line_fitting(handle));\n#endif\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/adc/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/adc/oneshot_read/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/adc/oneshot_read/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/adc/oneshot_read/CMakeLists.txt",
+     "bytes": 371,
+     "sha256": "7f47b09b9422385263e2c17136f0837723c3f5cf8980cf5d891924ea7e357826",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(oneshot_read)\n"
+    }
+   ]
+  },
+  {
+   "topic": "i2c",
+   "root": "examples/peripherals/i2c/i2c_basic",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/Kconfig.projbuild",
+    "main/i2c_basic_example_main.c"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/i2c/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/i2c/i2c_basic/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/i2c/i2c_basic/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/i2c/i2c_basic/main/CMakeLists.txt",
+     "bytes": 148,
+     "sha256": "3df300e03f516563c3c19318a725762a9be52122973b594b174c966a7daf6f99",
+     "text": "idf_component_register(SRCS \"i2c_basic_example_main.c\"\n                       INCLUDE_DIRS \".\"\n                       PRIV_REQUIRES esp_driver_i2c)\n"
+    },
+    {
+     "name": "main__i2c_basic_example_main.c",
+     "rel": "main/i2c_basic_example_main.c",
+     "path": "examples/esp32/i2c/main__i2c_basic_example_main.c",
+     "upstream_path": "examples/peripherals/i2c/i2c_basic/main/i2c_basic_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/i2c/i2c_basic/main/i2c_basic_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/i2c/i2c_basic/main/i2c_basic_example_main.c",
+     "bytes": 3764,
+     "sha256": "836a2cb561ea0056d2c1ae45bf75831f64ce2cc03518074ce2625ae634f2fffc",
+     "text": "/*\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Unlicense OR CC0-1.0\n */\n/* i2c - Simple Example\n\n   Simple I2C example that shows how to initialize I2C\n   as well as reading and writing from and to registers for a sensor connected over I2C.\n\n   The sensor used in this example is a MPU9250 inertial measurement unit.\n*/\n#include <stdio.h>\n#include \"sdkconfig.h\"\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"esp_log.h\"\n#include \"driver/i2c_master.h\"\n\nstatic const char *TAG = \"example\";\n\n#define I2C_MASTER_SCL_IO           CONFIG_I2C_MASTER_SCL       /*!< GPIO number used for I2C master clock */\n#define I2C_MASTER_SDA_IO           CONFIG_I2C_MASTER_SDA       /*!< GPIO number used for I2C master data  */\n#define I2C_MASTER_NUM              I2C_NUM_0                   /*!< I2C port number for master dev */\n#define I2C_MASTER_FREQ_HZ          CONFIG_I2C_MASTER_FREQUENCY /*!< I2C master clock frequency */\n#define I2C_MASTER_TX_BUF_DISABLE   0                           /*!< I2C master doesn't need buffer */\n#define I2C_MASTER_RX_BUF_DISABLE   0                           /*!< I2C master doesn't need buffer */\n#define I2C_MASTER_TIMEOUT_MS       1000\n\n#define MPU9250_SENSOR_ADDR         0x68        /*!< Address of the MPU9250 sensor */\n#define MPU9250_WHO_AM_I_REG_ADDR   0x75        /*!< Register addresses of the \"who am I\" register */\n#define MPU9250_PWR_MGMT_1_REG_ADDR 0x6B        /*!< Register addresses of the power management register */\n#define MPU9250_RESET_BIT           7\n\n/**\n * @brief Read a sequence of bytes from a MPU9250 sensor registers\n */\nstatic esp_err_t mpu9250_register_read(i2c_master_dev_handle_t dev_handle, uint8_t reg_addr, uint8_t *data, size_t len)\n{\n    return i2c_master_transmit_receive(dev_handle, &reg_addr, 1, data, len, I2C_MASTER_TIMEOUT_MS);\n}\n\n/**\n * @brief Write a byte to a MPU9250 sensor register\n */\nstatic esp_err_t mpu9250_register_write_byte(i2c_master_dev_handle_t dev_handle, uint8_t reg_addr, uint8_t data)\n{\n    uint8_t write_buf[2] = {reg_addr, data};\n    return i2c_master_transmit(dev_handle, write_buf, sizeof(write_buf), I2C_MASTER_TIMEOUT_MS);\n}\n\n/**\n * @brief i2c master initialization\n */\nstatic void i2c_master_init(i2c_master_bus_handle_t *bus_handle, i2c_master_dev_handle_t *dev_handle)\n{\n    i2c_master_bus_config_t bus_config = {\n        .i2c_port = I2C_MASTER_NUM,\n        .sda_io_num = I2C_MASTER_SDA_IO,\n        .scl_io_num = I2C_MASTER_SCL_IO,\n        .clk_source = I2C_CLK_SRC_DEFAULT,\n        .glitch_ignore_cnt = 7,\n        .flags.enable_internal_pullup = true,\n    };\n    ESP_ERROR_CHECK(i2c_new_master_bus(&bus_config, bus_handle));\n\n    i2c_device_config_t dev_config = {\n        .dev_addr_length = I2C_ADDR_BIT_LEN_7,\n        .device_address = MPU9250_SENSOR_ADDR,\n        .scl_speed_hz = I2C_MASTER_FREQ_HZ,\n    };\n    ESP_ERROR_CHECK(i2c_master_bus_add_device(*bus_handle, &dev_config, dev_handle));\n}\n\nvoid app_main(void)\n{\n    uint8_t data[2];\n    i2c_master_bus_handle_t bus_handle;\n    i2c_master_dev_handle_t dev_handle;\n    i2c_master_init(&bus_handle, &dev_handle);\n    ESP_LOGI(TAG, \"I2C initialized successfully\");\n\n    /* Read the MPU9250 WHO_AM_I register, on power up the register should have the value 0x71 */\n    ESP_ERROR_CHECK(mpu9250_register_read(dev_handle, MPU9250_WHO_AM_I_REG_ADDR, data, 1));\n    ESP_LOGI(TAG, \"WHO_AM_I = %X\", data[0]);\n\n    /* Demonstrate writing by resetting the MPU9250 */\n    ESP_ERROR_CHECK(mpu9250_register_write_byte(dev_handle, MPU9250_PWR_MGMT_1_REG_ADDR, 1 << MPU9250_RESET_BIT));\n\n    ESP_ERROR_CHECK(i2c_master_bus_rm_device(dev_handle));\n    ESP_ERROR_CHECK(i2c_del_master_bus(bus_handle));\n    ESP_LOGI(TAG, \"I2C de-initialized successfully\");\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/i2c/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/i2c/i2c_basic/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/i2c/i2c_basic/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/i2c/i2c_basic/CMakeLists.txt",
+     "bytes": 368,
+     "sha256": "c0402a519403ad4bcab8a11f32028509b683f4c43baf89a6cdcd6d43fb8f2fe1",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(i2c-basic)\n"
+    }
+   ]
+  },
+  {
+   "topic": "oled",
+   "root": "examples/peripherals/lcd/i2c_oled",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/Kconfig.projbuild",
+    "main/i2c_oled_example_main.c",
+    "main/idf_component.yml",
+    "main/lvgl_demo_ui.c",
+    "sdkconfig.defaults"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/oled/main__CMakeLists.txt",
+     "upstream_path": "examples/peripherals/lcd/i2c_oled/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/main/CMakeLists.txt",
+     "bytes": 112,
+     "sha256": "e853bfeddfc95ed29621935736815c889019f94002e9e838835cb9a06a1b2192",
+     "text": "idf_component_register(SRCS \"i2c_oled_example_main.c\" \"lvgl_demo_ui.c\"\n                       INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__lvgl_demo_ui.c",
+     "rel": "main/lvgl_demo_ui.c",
+     "path": "examples/esp32/oled/main__lvgl_demo_ui.c",
+     "upstream_path": "examples/peripherals/lcd/i2c_oled/main/lvgl_demo_ui.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/main/lvgl_demo_ui.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/main/lvgl_demo_ui.c",
+     "bytes": 669,
+     "sha256": "e2dc661ec0231bdf73350ff43f1a630f884be1847a48c43a66ba6c1d8208b946",
+     "text": "/*\n * SPDX-FileCopyrightText: 2021-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: CC0-1.0\n */\n\n#include \"lvgl.h\"\n\nvoid example_lvgl_demo_ui(lv_display_t *disp)\n{\n    lv_obj_t *scr = lv_display_get_screen_active(disp);\n    lv_obj_t *label = lv_label_create(scr);\n    lv_label_set_long_mode(label, LV_LABEL_LONG_SCROLL_CIRCULAR); /* Circular scroll */\n    lv_label_set_text(label, \"Hello Espressif, Hello LVGL.\");\n    /* Size of the screen (if you use rotation 90 or 270, please use lv_display_get_vertical_resolution) */\n    lv_obj_set_width(label, lv_display_get_horizontal_resolution(disp));\n    lv_obj_align(label, LV_ALIGN_TOP_MID, 0, 0);\n}\n"
+    },
+    {
+     "name": "main__i2c_oled_example_main.c",
+     "rel": "main/i2c_oled_example_main.c",
+     "path": "examples/esp32/oled/main__i2c_oled_example_main.c",
+     "upstream_path": "examples/peripherals/lcd/i2c_oled/main/i2c_oled_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/main/i2c_oled_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/main/i2c_oled_example_main.c",
+     "bytes": 9476,
+     "sha256": "1164949b54e5199ddb1d053f0f7a0b5bef6e7b4876079591a41925b1e0fbf955",
+     "text": "/*\n * SPDX-FileCopyrightText: 2021-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: CC0-1.0\n */\n\n#include <stdio.h>\n#include <unistd.h>\n#include <sys/lock.h>\n#include <sys/param.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"esp_timer.h\"\n#include \"esp_lcd_panel_io.h\"\n#include \"esp_lcd_panel_ops.h\"\n#include \"esp_err.h\"\n#include \"esp_log.h\"\n#include \"driver/i2c_master.h\"\n#include \"lvgl.h\"\n\n#if CONFIG_EXAMPLE_LCD_CONTROLLER_SH1107\n#include \"esp_lcd_sh1107.h\"\n#else\n#include \"esp_lcd_panel_vendor.h\"\n#endif\n\nstatic const char *TAG = \"example\";\n\n#define I2C_BUS_PORT  0\n\n////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////\n//////////////////// Please update the following configuration according to your LCD spec //////////////////////////////\n////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////\n#define EXAMPLE_LCD_PIXEL_CLOCK_HZ    (400 * 1000)\n#define EXAMPLE_PIN_NUM_SDA           3\n#define EXAMPLE_PIN_NUM_SCL           4\n#define EXAMPLE_PIN_NUM_RST           -1\n#define EXAMPLE_I2C_HW_ADDR           0x3C\n#define EXAMPLE_I2C_TRANSACTION_TIMEOUT_MS 1000\n\n// The pixel number in horizontal and vertical\n#if CONFIG_EXAMPLE_LCD_CONTROLLER_SSD1306\n#define EXAMPLE_LCD_H_RES              128\n#define EXAMPLE_LCD_V_RES              CONFIG_EXAMPLE_SSD1306_HEIGHT\n#elif CONFIG_EXAMPLE_LCD_CONTROLLER_SH1107\n#define EXAMPLE_LCD_H_RES              64\n#define EXAMPLE_LCD_V_RES              128\n#endif\n// Bit number used to represent command and parameter\n#define EXAMPLE_LCD_CMD_BITS           8\n#define EXAMPLE_LCD_PARAM_BITS         8\n\n#define EXAMPLE_LVGL_TICK_PERIOD_MS    5\n#define EXAMPLE_LVGL_TASK_STACK_SIZE   (4 * 1024)\n#define EXAMPLE_LVGL_TASK_PRIORITY     2\n#define EXAMPLE_LVGL_PALETTE_SIZE      8\n#define EXAMPLE_LVGL_TASK_MAX_DELAY_MS 500\n#define EXAMPLE_LVGL_TASK_MIN_DELAY_MS 1000 / CONFIG_FREERTOS_HZ\n\n// To use LV_COLOR_FORMAT_I1, we need an extra buffer to hold the converted data\nstatic uint8_t oled_buffer[EXAMPLE_LCD_H_RES * EXAMPLE_LCD_V_RES / 8];\n// LVGL library is not thread-safe, this example will call LVGL APIs from different tasks, so use a mutex to protect it\nstatic _lock_t lvgl_api_lock;\n\nextern void example_lvgl_demo_ui(lv_display_t *disp);\n\nstatic bool example_notify_lvgl_flush_ready(esp_lcd_panel_io_handle_t io_panel, esp_lcd_panel_io_event_data_t *edata, void *user_ctx)\n{\n    lv_display_t *disp = (lv_display_t *)user_ctx;\n    lv_display_flush_ready(disp);\n    return false;\n}\n\nstatic void example_lvgl_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)\n{\n    esp_lcd_panel_handle_t panel_handle = lv_display_get_user_data(disp);\n\n    // This is necessary because LVGL reserves 2 x 4 bytes in the buffer, as these are assumed to be used as a palette. Skip the palette here\n    // More information about the monochrome, please refer to https://docs.lvgl.io/master/main-modules/display/color_format.html#monochrome-displays\n    px_map += EXAMPLE_LVGL_PALETTE_SIZE;\n\n    uint16_t hor_res = lv_display_get_physical_horizontal_resolution(disp);\n    int x1 = area->x1;\n    int x2 = area->x2;\n    int y1 = area->y1;\n    int y2 = area->y2;\n\n    for (int y = y1; y <= y2; y++) {\n        for (int x = x1; x <= x2; x++) {\n            /* The order of bits is MSB first\n                        MSB           LSB\n               bits      7 6 5 4 3 2 1 0\n               pixels    0 1 2 3 4 5 6 7\n                        Left         Right\n            */\n            bool chroma_color = (px_map[(hor_res >> 3) * y  + (x >> 3)] & 1 << (7 - x % 8));\n\n            /* Write to the buffer as required for the display.\n            * It writes only 1-bit for monochrome displays mapped vertically.*/\n            uint8_t *buf = oled_buffer + hor_res * (y >> 3) + (x);\n            if (chroma_color) {\n                (*buf) &= ~(1 << (y % 8));\n            } else {\n                (*buf) |= (1 << (y % 8));\n            }\n        }\n    }\n    // pass the draw buffer to the driver\n    esp_lcd_panel_draw_bitmap(panel_handle, x1, y1, x2 + 1, y2 + 1, oled_buffer);\n}\n\nstatic void example_increase_lvgl_tick(void *arg)\n{\n    /* Tell LVGL how many milliseconds has elapsed */\n    lv_tick_inc(EXAMPLE_LVGL_TICK_PERIOD_MS);\n}\n\nstatic void example_lvgl_port_task(void *arg)\n{\n    ESP_LOGI(TAG, \"Starting LVGL task\");\n    uint32_t time_till_next_ms = 0;\n    while (1) {\n        _lock_acquire(&lvgl_api_lock);\n        time_till_next_ms = lv_timer_handler();\n        _lock_release(&lvgl_api_lock);\n        // in case of triggering a task watch dog time out\n        time_till_next_ms = MAX(time_till_next_ms, EXAMPLE_LVGL_TASK_MIN_DELAY_MS);\n        // in case of lvgl display not ready yet\n        time_till_next_ms = MIN(time_till_next_ms, EXAMPLE_LVGL_TASK_MAX_DELAY_MS);\n        usleep(1000 * time_till_next_ms);\n    }\n}\n\nvoid app_main(void)\n{\n    ESP_LOGI(TAG, \"Initialize I2C bus\");\n    i2c_master_bus_handle_t i2c_bus = NULL;\n    i2c_master_bus_config_t bus_config = {\n        .clk_source = I2C_CLK_SRC_DEFAULT,\n        .glitch_ignore_cnt = 7,\n        .i2c_port = I2C_BUS_PORT,\n        .sda_io_num = EXAMPLE_PIN_NUM_SDA,\n        .scl_io_num = EXAMPLE_PIN_NUM_SCL,\n        .flags.enable_internal_pullup = true,\n    };\n    ESP_ERROR_CHECK(i2c_new_master_bus(&bus_config, &i2c_bus));\n\n    ESP_LOGI(TAG, \"Install panel IO\");\n    esp_lcd_panel_io_handle_t io_handle = NULL;\n    esp_lcd_panel_io_i2c_config_t io_config = {\n        .dev_addr = EXAMPLE_I2C_HW_ADDR,\n        .scl_speed_hz = EXAMPLE_LCD_PIXEL_CLOCK_HZ,\n        .transaction_timeout_ms = EXAMPLE_I2C_TRANSACTION_TIMEOUT_MS,\n        .control_phase_bytes = 1,               // According to SSD1306 datasheet\n        .lcd_cmd_bits = EXAMPLE_LCD_CMD_BITS,   // According to SSD1306 datasheet\n        .lcd_param_bits = EXAMPLE_LCD_CMD_BITS, // According to SSD1306 datasheet\n#if CONFIG_EXAMPLE_LCD_CONTROLLER_SSD1306\n        .dc_bit_offset = 6,                     // According to SSD1306 datasheet\n#elif CONFIG_EXAMPLE_LCD_CONTROLLER_SH1107\n        .dc_bit_offset = 0,                     // According to SH1107 datasheet\n        .flags =\n        {\n            .disable_control_phase = 1,\n        }\n#endif\n    };\n    ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus, &io_config, &io_handle));\n\n    ESP_LOGI(TAG, \"Install SSD1306 panel driver\");\n    esp_lcd_panel_handle_t panel_handle = NULL;\n    esp_lcd_panel_dev_config_t panel_config = {\n        .bits_per_pixel = 1,\n        .reset_gpio_num = EXAMPLE_PIN_NUM_RST,\n    };\n#if CONFIG_EXAMPLE_LCD_CONTROLLER_SSD1306\n    esp_lcd_panel_ssd1306_config_t ssd1306_config = {\n        .height = EXAMPLE_LCD_V_RES,\n    };\n    panel_config.vendor_config = &ssd1306_config;\n    ESP_ERROR_CHECK(esp_lcd_new_panel_ssd1306(io_handle, &panel_config, &panel_handle));\n#elif CONFIG_EXAMPLE_LCD_CONTROLLER_SH1107\n    ESP_ERROR_CHECK(esp_lcd_new_panel_sh1107(io_handle, &panel_config, &panel_handle));\n#endif\n\n    ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_handle));\n    ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));\n    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));\n\n#if CONFIG_EXAMPLE_LCD_CONTROLLER_SH1107\n    ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panel_handle, true));\n#endif\n\n    ESP_LOGI(TAG, \"Initialize LVGL\");\n    lv_init();\n    // create a lvgl display\n    lv_display_t *display = lv_display_create(EXAMPLE_LCD_H_RES, EXAMPLE_LCD_V_RES);\n    // associate the i2c panel handle to the display\n    lv_display_set_user_data(display, panel_handle);\n    // create draw buffer\n    void *buf = NULL;\n    ESP_LOGI(TAG, \"Allocate separate LVGL draw buffers\");\n    // LVGL reserves 2 x 4 bytes in the buffer, as these are assumed to be used as a palette.\n    size_t draw_buffer_sz = EXAMPLE_LCD_H_RES * EXAMPLE_LCD_V_RES / 8 + EXAMPLE_LVGL_PALETTE_SIZE;\n    buf = heap_caps_calloc(1, draw_buffer_sz, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);\n    assert(buf);\n\n    // LVGL9 suooprt new monochromatic format.\n    lv_display_set_color_format(display, LV_COLOR_FORMAT_I1);\n    // initialize LVGL draw buffers\n    lv_display_set_buffers(display, buf, NULL, draw_buffer_sz, LV_DISPLAY_RENDER_MODE_FULL);\n    // set the callback which can copy the rendered image to an area of the display\n    lv_display_set_flush_cb(display, example_lvgl_flush_cb);\n\n    ESP_LOGI(TAG, \"Register io panel event callback for LVGL flush ready notification\");\n    const esp_lcd_panel_io_callbacks_t cbs = {\n        .on_color_trans_done = example_notify_lvgl_flush_ready,\n    };\n    /* Register done callback */\n    esp_lcd_panel_io_register_event_callbacks(io_handle, &cbs, display);\n\n    ESP_LOGI(TAG, \"Use esp_timer as LVGL tick timer\");\n    const esp_timer_create_args_t lvgl_tick_timer_args = {\n        .callback = &example_increase_lvgl_tick,\n        .name = \"lvgl_tick\"\n    };\n    esp_timer_handle_t lvgl_tick_timer = NULL;\n    ESP_ERROR_CHECK(esp_timer_create(&lvgl_tick_timer_args, &lvgl_tick_timer));\n    ESP_ERROR_CHECK(esp_timer_start_periodic(lvgl_tick_timer, EXAMPLE_LVGL_TICK_PERIOD_MS * 1000));\n\n    ESP_LOGI(TAG, \"Create LVGL task\");\n    xTaskCreate(example_lvgl_port_task, \"LVGL\", EXAMPLE_LVGL_TASK_STACK_SIZE, NULL, EXAMPLE_LVGL_TASK_PRIORITY, NULL);\n\n    ESP_LOGI(TAG, \"Display LVGL Scroll Text\");\n    // Lock the mutex due to the LVGL APIs are not thread-safe\n    _lock_acquire(&lvgl_api_lock);\n    example_lvgl_demo_ui(display);\n    _lock_release(&lvgl_api_lock);\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/oled/CMakeLists.txt",
+     "upstream_path": "examples/peripherals/lcd/i2c_oled/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/CMakeLists.txt",
+     "bytes": 240,
+     "sha256": "408a38f3f7e3643c468994e8c3d9eec63307cdfeae868c51ab977f27706b57dd",
+     "text": "cmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(i2c_oled)\n"
+    },
+    {
+     "name": "sdkconfig.defaults",
+     "rel": "sdkconfig.defaults",
+     "path": "examples/esp32/oled/sdkconfig.defaults",
+     "upstream_path": "examples/peripherals/lcd/i2c_oled/sdkconfig.defaults",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/sdkconfig.defaults",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/peripherals/lcd/i2c_oled/sdkconfig.defaults",
+     "bytes": 232,
+     "sha256": "6a9adfc08b87bc729749b9b4d0894d14ed2a2c8df4f5fd7539ce8cd4516a9d03",
+     "text": "# This file was generated using idf.py save-defconfig. It can be edited manually.\n# Espressif IoT Development Framework (ESP-IDF) Project Minimal Configuration\n#\nCONFIG_LV_CONF_SKIP=y\nCONFIG_LV_USE_OBSERVER=y\nCONFIG_LV_USE_SYSMON=y\n"
+    }
+   ]
+  }
+ ]
+}

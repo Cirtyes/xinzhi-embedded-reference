@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<title>方案 E1 · 文档站三栏</title>
+<script>
+  document.documentElement.dataset.theme =
+    new URLSearchParams(location.search).get('theme') || 'dark';
+</script>
+<style>
+  :root{
+    --bg:#0b0f14;--bg2:#0e141b;--panel:#0f1620;--line:#1c2634;--line2:#151d28;
+    --text:#e6edf6;--muted:#8695aa;--muted2:#5f6d80;--accent:#ffb454;--teal:#4dd6c1;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  html[data-theme="light"]{
+    --bg:#fbfaf7;--bg2:#f4f2ec;--panel:#ffffff;--line:#e2ddd2;--line2:#ece8df;
+    --text:#1a232e;--muted:#5d6a79;--muted2:#8a94a1;--accent:#b45309;--teal:#0f766e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  a{color:inherit;text-decoration:none}
+  .top{display:flex;align-items:center;gap:22px;height:60px;padding:0 26px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.3px}
+  .brand i{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:13px;color:#1a1206;
+    background:linear-gradient(145deg,#ffb454,#e0762b)}
+  html[data-theme="light"] .brand i{color:#fff}
+  .top nav{display:flex;gap:20px;font-size:13.5px;color:var(--muted)}
+  .top nav b{color:var(--text);font-weight:600}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;width:280px;border:1px solid var(--line);
+    border-radius:8px;padding:7px 11px;color:var(--muted2);font-size:13px;background:var(--panel)}
+  .theme{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;display:grid;place-items:center;color:var(--muted);font-size:12px}
+  .wrap{display:grid;grid-template-columns:236px minmax(0,1fr) 196px;min-height:calc(100vh - 60px)}
+  aside{border-right:1px solid var(--line);padding:22px 16px;background:var(--bg2)}
+  .grp{font:9.5px var(--mono);letter-spacing:1.4px;color:var(--muted2);padding:14px 10px 6px}
+  .grp:first-child{padding-top:0}
+  aside a{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:6px;font-size:13px;color:var(--muted)}
+  aside a.on{background:rgba(255,180,84,.10);color:var(--accent)}
+  aside a em{font:9.5px var(--mono);color:var(--muted2);font-style:normal}
+  main{padding:38px 46px 60px;max-width:820px}
+  .eyebrow{font:10px var(--mono);letter-spacing:2px;color:var(--muted2)}
+  h1{font-size:34px;letter-spacing:-.6px;margin:12px 0 10px;font-weight:700}
+  .lead{color:var(--muted);font-size:14.5px;max-width:640px}
+  .rule{height:1px;background:var(--line);margin:30px 0 8px}
+  h2{display:flex;align-items:baseline;gap:10px;font-size:16px;margin:26px 0 12px;font-weight:600}
+  h2 span{font:10px var(--mono);letter-spacing:1.2px;color:var(--accent)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
+  .lnk{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:13.5px;color:var(--text)}
+  .lnk small{margin-left:auto;font:9.5px var(--mono);color:var(--muted2)}
+  .lnk .tag{font:9px var(--mono);color:var(--teal);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  .toc{border-left:1px solid var(--line);padding:26px 18px;font-size:12.5px;color:var(--muted)}
+  .toc b{display:block;font:9.5px var(--mono);letter-spacing:1.4px;color:var(--muted2);margin-bottom:10px}
+  .toc a{display:block;padding:3px 0}
+  .toc a.on{color:var(--accent)}
+  .foot{border-top:1px solid var(--line);padding:14px 26px;font:10px var(--mono);color:var(--muted2);
+    display:flex;justify-content:space-between;letter-spacing:1px;background:var(--bg2)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><i>芯</i>芯知</div>
+  <nav><b>首页</b><span>知识速查</span><span>官方代码库</span><span>算法</span><span>来源</span></nav>
+  <div class="search">⌕ 搜索知识点、芯片、函数名…</div>
+  <div class="theme">☼</div>
+</div>
+
+<div class="wrap">
+  <aside>
+    <div class="grp">开始</div>
+    <a class="on">首页</a>
+    <a>知识速查 <em>29</em></a>
+    <a>官方代码库 <em>58</em></a>
+    <a>算法速览 <em>08</em></a>
+    <div class="grp">芯片</div>
+    <a>STM32 · HAL <em>10</em></a>
+    <a>STM32 · 标准库 <em>入口</em></a>
+    <a>TI MSPM0 <em>6</em></a>
+    <a>STC8H <em>11</em></a>
+    <a>ESP32 <em>9</em></a>
+    <a>NXP RT1180 <em>5</em></a>
+    <a>逐飞 STC8H8K64 <em>8</em></a>
+    <a>逐飞 STC32G <em>4</em></a>
+    <a>逐飞 MSPM0 <em>5</em></a>
+    <div class="grp">参考</div>
+    <a>资料与来源</a>
+    <a>我的收藏</a>
+  </aside>
+
+  <main>
+    <div class="eyebrow">EMBEDDED REFERENCE</div>
+    <h1>嵌入式速查</h1>
+    <p class="lead">知识点的三种深度、九大芯片系列的官方代码、控制算法的公式与整定步骤。从下面任选一条进入。</p>
+    <div class="rule"></div>
+
+    <h2><span>01</span>知识速查</h2>
+    <div class="cols">
+      <a class="lnk">GPIO 与电平 <small>6</small></a>
+      <a class="lnk">时钟与启动 <small>2</small></a>
+      <a class="lnk">定时器与 PWM <small>4</small></a>
+      <a class="lnk">通信接口 <small>4</small></a>
+      <a class="lnk">算法与控制 <small>8</small></a>
+      <a class="lnk">系统与可靠性 <small>5</small></a>
+    </div>
+
+    <h2><span>02</span>官方代码库</h2>
+    <div class="cols">
+      <a class="lnk">STM32 · HAL <span class="tag">官方</span> <small>10</small></a>
+      <a class="lnk">STM32 · 标准库 <span class="tag">入口</span> <small>—</small></a>
+      <a class="lnk">TI MSPM0 <span class="tag">官方</span> <small>6</small></a>
+      <a class="lnk">STC8H <span class="tag">官方</span> <small>11</small></a>
+      <a class="lnk">ESP32 <span class="tag">官方</span> <small>9</small></a>
+      <a class="lnk">NXP RT1180 <span class="tag">官方</span> <small>5</small></a>
+      <a class="lnk">逐飞 STC8H8K64 <small>8</small></a>
+      <a class="lnk">逐飞 STC32G <small>4</small></a>
+      <a class="lnk">逐飞 MSPM0 <small>5</small></a>
+    </div>
+
+    <h2><span>03</span>算法速览</h2>
+    <div class="cols">
+      <a class="lnk">单环 PID <small>公式</small></a>
+      <a class="lnk">串级 PID <small>公式</small></a>
+      <a class="lnk">电机调速与编码器 <small>公式</small></a>
+      <a class="lnk">OLED 显示 <small>公式</small></a>
+      <a class="lnk">陀螺仪姿态 <small>公式</small></a>
+      <a class="lnk">温湿度 / 地磁 / 气压 <small>公式</small></a>
+    </div>
+  </main>
+
+  <div class="toc">
+    <b>本页</b>
+    <a class="on">知识速查</a>
+    <a>官方代码库</a>
+    <a>算法速览</a>
+    <b style="margin-top:18px">收录</b>
+    <a>169 文档</a>
+    <a>225 官方文件</a>
+  </div>
+</div>
+
+<div class="foot"><div>芯知 / EMBEDDED REFERENCE</div><div>知识讲解本站整理 · 固件仅收官方原件</div></div>
+</body>
+</html>

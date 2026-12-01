@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 H · 海报</title>
+<style>
+  :root{
+    --paper:#f2ede3; --ink:#141210; --red:#c8322a; --dim:#8a8275;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font:15px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .sheet{max-width:1320px;margin:0 auto;padding:34px 44px 40px;position:relative}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;
+    font:10px var(--mono);letter-spacing:2px;color:var(--dim);border-bottom:2px solid var(--ink);padding-bottom:10px}
+  .top b{color:var(--ink)}
+
+  .masthead{display:grid;grid-template-columns:1fr 300px;gap:30px;align-items:end;margin:26px 0 8px}
+  h1{font-size:112px;line-height:.92;letter-spacing:-6px;font-weight:800}
+  h1 em{font-style:normal;color:var(--red)}
+  .issue{text-align:right;font:10px var(--mono);letter-spacing:2px;color:var(--dim);line-height:2}
+  .issue b{display:block;font:800 46px/1 "PingFang SC",sans-serif;color:var(--ink);letter-spacing:-2px;margin-bottom:6px}
+
+  .deck{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;border-top:1px solid var(--ink);padding-top:16px;margin-top:18px}
+  .lead{font-size:18px;line-height:1.75;max-width:560px}
+  .lead b{background:linear-gradient(transparent 62%,rgba(200,50,42,.25) 0)}
+  .facts{display:flex;flex-direction:column;gap:10px;font:10.5px var(--mono);letter-spacing:1px;color:var(--dim)}
+  .facts div{display:flex;justify-content:space-between;border-bottom:1px solid #d9d2c4;padding-bottom:7px}
+  .facts b{color:var(--ink);font-weight:600}
+
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:30px;border-top:2px solid var(--ink)}
+  .col{padding:20px 22px 24px;border-right:1px solid #d9d2c4}
+  .col:last-child{border-right:0}
+  .col .no{font:10px var(--mono);letter-spacing:2px;color:var(--red)}
+  .col h2{font-size:26px;letter-spacing:-.5px;margin:6px 0 2px;font-weight:800}
+  .col .en{font:9.5px var(--mono);letter-spacing:1.6px;color:var(--dim);margin-bottom:14px}
+  .col ul{list-style:none}
+  .col li{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid #e4ded1;font-size:13.5px}
+  .col li small{margin-left:auto;font:9.5px var(--mono);color:var(--dim)}
+  .col li .tag{font:8.5px var(--mono);color:var(--red);border:1px solid #e3c3bf;padding:0 4px;border-radius:2px}
+
+  .band{margin-top:34px;background:var(--ink);color:var(--paper);padding:18px 24px;
+    display:flex;justify-content:space-between;align-items:center;gap:24px}
+  .band .big{font-size:30px;font-weight:800;letter-spacing:-1px}
+  .band .big span{color:#ffd27a}
+  .band .search{flex:1;max-width:420px;border-bottom:1px solid rgba(242,237,227,.35);padding:6px 0;
+    font:11px var(--mono);letter-spacing:1px;color:rgba(242,237,227,.6)}
+  .foot{display:flex;justify-content:space-between;margin-top:14px;font:9.5px var(--mono);color:var(--dim);letter-spacing:1.6px}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="top">
+    <span><b>芯知</b> / EMBEDDED REFERENCE</span>
+    <span>VOL.01 — 2026</span>
+    <span>知识 · 代码 · 算法</span>
+  </div>
+
+  <div class="masthead">
+    <h1>嵌入式<br><em>速查</em>。</h1>
+    <div class="issue">
+      <b>225</b>
+      份厂商官方原件<br>
+      9 个芯片系列<br>
+      58 个功能模块
+    </div>
+  </div>
+
+  <div class="deck">
+    <div class="lead">
+      从<b>开漏与推挽</b>，到<b>串级 PID</b>与姿态解算。<br>
+      三种深度读概念，九大系列看代码，公式与整定步骤随手可查。
+    </div>
+    <div class="facts">
+      <div><span>KNOWLEDGE</span><b>29</b></div>
+      <div><span>MODULES</span><b>58</b></div>
+      <div><span>OFFICIAL FILES</span><b>225</b></div>
+      <div><span>ALGORITHMS</span><b>08</b></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+      <div class="no">01 — KNOWLEDGE</div>
+      <h2>知识速查</h2>
+      <div class="en">PROSE · THREE DEPTHS</div>
+      <ul>
+        <li>GPIO 与电平<small>6</small></li>
+        <li>时钟与启动<small>2</small></li>
+        <li>定时器与 PWM<small>4</small></li>
+        <li>通信接口<small>4</small></li>
+        <li>算法与控制<small>8</small></li>
+        <li>系统与可靠性<small>5</small></li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <div class="no">02 — FIRMWARE</div>
+      <h2>官方代码库</h2>
+      <div class="en">VENDOR ORIGINALS ONLY</div>
+      <ul>
+        <li>STM32 · HAL<span class="tag">官方</span><small>10</small></li>
+        <li>STM32 · 标准库<span class="tag">入口</span><small>—</small></li>
+        <li>TI MSPM0<small>6</small></li>
+        <li>STC8H<small>11</small></li>
+        <li>ESP32<small>9</small></li>
+        <li>NXP RT1180<small>5</small></li>
+        <li>逐飞 × 3 系列<small>17</small></li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <div class="no">03 — ALGORITHM</div>
+      <h2>算法与公式</h2>
+      <div class="en">FORMULA · TUNING</div>
+      <ul>
+        <li>单环 PID<small>位置/增量</small></li>
+        <li>串级 PID<small>外环+内环</small></li>
+        <li>编码器测速<small>M/T 法</small></li>
+        <li>OLED 显示<small>SSD1306</small></li>
+        <li>陀螺仪姿态<small>互补滤波</small></li>
+        <li>温湿度 / 地磁 / 气压<small>换算</small></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="big">开始查 <span>→</span></div>
+    <div class="search">⌕ 输入「开漏」「串口」「PID」「OLED」…</div>
+  </div>
+
+  <div class="foot">
+    <span>知识讲解本站整理 · 固件仅收官方原件 · 上板前核对型号与引脚</span>
+    <span>XINZHI / 芯知</span>
+  </div>
+</div>
+</body>
+</html>

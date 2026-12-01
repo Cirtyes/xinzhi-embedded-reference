@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 F · 电路板</title>
+<style>
+  :root{
+    --pcb:#07120e; --pcb2:#0a1a14; --copper:#c98a4b; --silk:#e8e4d8;
+    --amber:#f2a93b; --green:#37d39b; --dim:#6f8579;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--pcb);color:var(--silk);font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;position:relative;overflow-x:hidden}
+  /* 走线 */
+  .traces{position:absolute;inset:0;pointer-events:none;opacity:.55}
+  .grain{position:absolute;inset:0;pointer-events:none;opacity:.05;
+    background-image:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+  .frame{position:relative;max-width:1240px;margin:0 auto;padding:26px 32px 42px}
+  .silkbar{display:flex;justify-content:space-between;align-items:center;
+    font:10px var(--mono);letter-spacing:2px;color:var(--dim);border-bottom:1px dashed rgba(201,138,75,.35);padding-bottom:12px}
+  .silkbar b{color:var(--amber);letter-spacing:3px}
+  .stage{display:grid;grid-template-columns:1fr 420px 1fr;align-items:center;gap:20px;margin:44px 0 10px}
+  .callout{font:10.5px var(--mono);color:var(--dim);line-height:1.9}
+  .callout.h{text-align:right}
+  .callout b{display:block;font:600 15px "PingFang SC",sans-serif;color:var(--silk);letter-spacing:.5px;margin-bottom:2px}
+  .callout span{color:var(--amber)}
+  .chip{position:relative;justify-self:center;width:340px;height:340px;display:grid;place-items:center}
+  .chip .body{width:250px;height:250px;border-radius:6px;position:relative;
+    background:linear-gradient(150deg,#16241d,#0b1712);border:1px solid #264336;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 60px rgba(0,0,0,.6)}
+  .chip .body::before{content:"";position:absolute;inset:13px;border:1px solid rgba(201,138,75,.35);border-radius:3px}
+  .chip .body::after{content:"";position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%) rotate(45deg);
+    background:radial-gradient(circle at 30% 30%,#2b4a3b,#0d1b15);border:1px solid #33584a}
+  .chip .label{position:relative;z-index:2;text-align:center}
+  .chip .label small{display:block;font:9px var(--mono);letter-spacing:3px;color:var(--copper)}
+  .chip .label strong{display:block;font-size:44px;letter-spacing:10px;margin:6px 0;color:var(--silk);text-shadow:0 0 22px rgba(242,169,59,.25)}
+  .chip .label em{font:8px var(--mono);font-style:normal;letter-spacing:2px;color:var(--dim)}
+  .pins{position:absolute;display:flex;gap:5px}
+  .pins.top,.pins.bottom{left:44px;right:44px;height:9px}
+  .pins.top{top:-9px}.pins.bottom{bottom:-9px}
+  .pins.left,.pins.right{top:44px;bottom:44px;width:9px;flex-direction:column}
+  .pins.left{left:-9px}.pins.right{right:-9px}
+  .pins i{flex:1;background:linear-gradient(180deg,#c9a06a,#8a6636);border-radius:1px;opacity:.85}
+  .pins.left i,.pins.right i{background:linear-gradient(90deg,#c9a06a,#8a6636)}
+  .leds{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .leds i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .leds i:nth-child(2){background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .leds i:nth-child(3){opacity:.25;box-shadow:none}
+
+  .modules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+  .mod{position:relative;border:1px solid #234035;background:linear-gradient(160deg,#0c1a14,#081310);
+    padding:18px 20px 16px;border-radius:3px}
+  .mod::before{content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:2px;background:var(--amber);opacity:.7}
+  .mod small{font:9px var(--mono);letter-spacing:2px;color:var(--copper)}
+  .mod h3{font-size:20px;letter-spacing:2px;margin:6px 0 4px}
+  .mod p{font-size:12px;color:var(--dim);min-height:36px}
+  .mod .go{font:10px var(--mono);color:var(--amber);letter-spacing:1px}
+  .mod:hover{border-color:var(--amber)}
+
+  .netlist{margin-top:26px;border-top:1px dashed rgba(201,138,75,.3);padding-top:14px;
+    display:flex;flex-wrap:wrap;gap:10px 22px;font:10.5px var(--mono);color:var(--dim)}
+  .netlist b{color:var(--silk);font-weight:500}
+  .sockets{margin-top:34px;display:grid;grid-template-columns:repeat(9,1fr);gap:10px}
+  .socket{border:1px dashed rgba(201,138,75,.45);border-radius:2px;padding:12px 8px 10px;text-align:center}
+  .socket span{display:block;font:8.5px var(--mono);letter-spacing:1.2px;color:#4f6357;margin-bottom:6px}
+  .socket b{font-size:11.5px;font-weight:600;letter-spacing:.5px}
+  .socket em{display:block;font:8px var(--mono);color:var(--amber);margin-top:4px;font-style:normal}
+  .foot{margin-top:18px;display:flex;justify-content:space-between;font:9.5px var(--mono);color:#4f6357;letter-spacing:1.4px}
+</style>
+</head>
+<body>
+<svg class="traces" viewBox="0 0 1440 1000" preserveAspectRatio="none">
+  <g fill="none" stroke="#1c4636" stroke-width="1.2">
+    <path d="M0 180 H320 L360 220 H560"/>
+    <path d="M0 700 H240 L300 640 H520 L560 600"/>
+    <path d="M1440 240 H1180 L1140 280 H980"/>
+    <path d="M1440 760 H1200 L1160 720 H980 L940 680"/>
+    <path d="M180 1000 V860 L240 800 H420"/>
+    <path d="M1260 1000 V880 L1200 820 H1020"/>
+    <path d="M720 0 V120 L680 160 V240"/>
+    <path d="M700 1000 V880 L740 840 V760"/>
+  </g>
+  <g fill="#2f6b52" opacity=".8">
+    <circle cx="560" cy="220" r="3"/><circle cx="520" cy="640" r="3"/>
+    <circle cx="980" cy="280" r="3"/><circle cx="940" cy="680" r="3"/>
+    <circle cx="420" cy="800" r="3"/><circle cx="1020" cy="820" r="3"/>
+    <circle cx="680" cy="160" r="3"/><circle cx="740" cy="840" r="3"/>
+  </g>
+</svg>
+<div class="grain"></div>
+
+<div class="frame">
+  <div class="silkbar">
+    <b>XINZHI · 芯知</b>
+    <span>EMBEDDED REFERENCE BOARD / REV 1.0 / 2026</span>
+    <span>POWER ●  RUN ●</span>
+  </div>
+
+  <div class="stage">
+    <div class="callout">
+      <b>知识速查 29</b>
+      开漏 · 推挽 · 上拉下拉<br>
+      时钟树 · DMA · 低功耗<br>
+      <span>→ 三种深度</span>
+    </div>
+
+    <div class="chip">
+      <div class="pins top"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pins bottom"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pins left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pins right"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="body">
+        <div class="label">
+          <small>EMBEDDED</small>
+          <strong>芯知</strong>
+          <em>REFERENCE · U1</em>
+        </div>
+      </div>
+      <div class="leds"><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="callout h">
+      <b>官方代码库 58</b>
+      9 个芯片系列 · 225 份原件<br>
+      HAL / SPL / DriverLib / ESP-IDF<br>
+      <span>逐飞三系列 ←</span>
+    </div>
+  </div>
+
+  <div class="modules">
+    <div class="mod">
+      <small>MODULE 01 / KNOWLEDGE</small>
+      <h3>知识速查</h3>
+      <p>29 个概念，精简 / 详细 / 小白板三种读法。</p>
+      <div class="go">ENTER →</div>
+    </div>
+    <div class="mod">
+      <small>MODULE 02 / FIRMWARE</small>
+      <h3>官方代码库</h3>
+      <p>芯片即目录，模块单独成页，可切中文注释。</p>
+      <div class="go">ENTER →</div>
+    </div>
+    <div class="mod">
+      <small>MODULE 03 / ALGORITHM</small>
+      <h3>算法与公式</h3>
+      <p>PID、串级、编码器测速、姿态、气压高度。</p>
+      <div class="go">ENTER →</div>
+    </div>
+  </div>
+
+  <div class="netlist">
+    <span><b>NET</b> STM32-HAL</span><span><b>NET</b> STM32-SPL</span><span><b>NET</b> TI-MSPM0</span>
+    <span><b>NET</b> STC8H</span><span><b>NET</b> ESP32</span><span><b>NET</b> RT1180</span>
+    <span><b>NET</b> SEEKFREE×3</span>
+  </div>
+
+  <div class="sockets">
+    <div class="socket"><span>U2</span><b>STM32</b><em>HAL</em></div>
+    <div class="socket"><span>U3</span><b>STM32</b><em>SPL</em></div>
+    <div class="socket"><span>U4</span><b>TI</b><em>MSPM0</em></div>
+    <div class="socket"><span>U5</span><b>STC</b><em>STC8H</em></div>
+    <div class="socket"><span>U6</span><b>ESP32</b><em>IDF</em></div>
+    <div class="socket"><span>U7</span><b>NXP</b><em>RT1180</em></div>
+    <div class="socket"><span>U8</span><b>逐飞</b><em>STC8H</em></div>
+    <div class="socket"><span>U9</span><b>逐飞</b><em>STC32G</em></div>
+    <div class="socket"><span>U10</span><b>逐飞</b><em>MSPM0</em></div>
+  </div>
+
+  <div class="foot"><span>知识讲解本站整理 · 固件仅收官方原件</span><span>U1 = 芯知 · 225 FILES VERIFIED</span></div>
+</div>
+</body>
+</html>

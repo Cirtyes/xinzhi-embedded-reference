@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 A · 门户卡片</title>
+<style>
+  :root {
+    --bg:#0a0d12; --panel:#111823; --panel2:#151e2b; --line:#1f2a38;
+    --text:#e8eef7; --muted:#8595ab; --muted2:#66748a; --accent:#ffb454;
+    --teal:#46d3bb; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 30px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#1a1206;
+    background:linear-gradient(145deg,#ffb454,#e0762b);box-shadow:0 8px 20px rgba(255,180,84,.25)}
+  .brand b{font-size:17px;letter-spacing:.5px}
+  .brand small{display:block;font:9px var(--mono);letter-spacing:1.6px;color:var(--muted2)}
+  nav{display:flex;gap:26px;font-size:13.5px;color:var(--muted)}
+  nav span.on{color:var(--accent)}
+  .hero{padding:56px 0 34px}
+  .eyebrow{font:10px var(--mono);letter-spacing:2px;color:var(--muted2)}
+  .hero h1{font-size:52px;line-height:1.16;letter-spacing:-1px;margin:16px 0 14px;font-weight:700}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{color:var(--muted);max-width:520px}
+  .cta{display:flex;gap:12px;margin-top:26px}
+  .btn{padding:11px 20px;border-radius:10px;font-size:14px;border:1px solid var(--line);color:var(--text)}
+  .btn.primary{background:var(--accent);color:#1a1206;border-color:var(--accent);font-weight:600}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 44px}
+  .entry{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:24px;min-height:190px;display:flex;flex-direction:column;gap:10px}
+  .entry .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(255,180,84,.12);color:var(--accent)}
+  .entry h3{font-size:17px}
+  .entry p{color:var(--muted);font-size:13px;flex:1}
+  .entry .go{font:11px var(--mono);color:var(--teal)}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 14px}
+  .sec-h h2{font-size:18px}
+  .sec-h span{font:11px var(--mono);color:var(--muted2)}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .chip{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 16px}
+  .chip b{font-size:13.5px;font-weight:600}
+  .chip small{font:10.5px var(--mono);color:var(--muted2)}
+  .chip .tag{font:9px var(--mono);padding:2px 7px;border-radius:20px;color:var(--teal);background:rgba(70,211,187,.12)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:36px 0 0;border-top:1px solid var(--line);padding-top:22px}
+  .stat b{font-size:26px;letter-spacing:-.5px}
+  .stat span{display:block;font:10.5px var(--mono);color:var(--muted2);margin-top:4px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo">芯</div><div><b>芯知</b><small>EMBEDDED REFERENCE</small></div></div>
+    <nav><span class="on">首页</span><span>知识速查</span><span>官方代码库</span><span>算法</span><span>资料来源</span></nav>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">— BUILT FOR EMBEDDED DEVELOPERS</div>
+    <h1>嵌入式资料，<br><em>一屏可查。</em></h1>
+    <p>29 个知识点的三种深度讲解、58 个官方功能模块、225 份厂商原件，从开漏推挽到 PID 与姿态解算。</p>
+    <div class="cta">
+      <div class="btn primary">开始查知识</div>
+      <div class="btn">浏览官方代码</div>
+      <div class="btn">看算法公式</div>
+    </div>
+  </section>
+
+  <div class="grid3">
+    <div class="entry">
+      <div class="ico">▦</div>
+      <h3>知识速查</h3>
+      <p>开漏、推挽、上拉下拉、时钟树、DMA……精简 / 详细 / 小白板三种深度。</p>
+      <div class="go">29 个知识点 →</div>
+    </div>
+    <div class="entry">
+      <div class="ico">⌘</div>
+      <h3>官方代码库</h3>
+      <p>9 个芯片系列，芯片页即功能目录，模块单独成页，代码可切中文注释与原件。</p>
+      <div class="go">58 个模块 →</div>
+    </div>
+    <div class="entry">
+      <div class="ico">∑</div>
+      <h3>算法与公式</h3>
+      <p>单环 / 串级 PID、编码器测速、OLED 显存、互补滤波、气压高度，附整定步骤。</p>
+      <div class="go">8 条算法 →</div>
+    </div>
+  </div>
+
+  <div class="sec-h"><h2>按芯片进入</h2><span>9 SERIES</span></div>
+  <div class="chips">
+    <div class="chip"><b>STM32 · HAL</b><span class="tag">官方</span></div>
+    <div class="chip"><b>STM32 · 标准库</b><span class="tag">入口</span></div>
+    <div class="chip"><b>TI MSPM0</b><span class="tag">官方</span></div>
+    <div class="chip"><b>STC8H</b><span class="tag">官方</span></div>
+    <div class="chip"><b>ESP32</b><span class="tag">官方</span></div>
+    <div class="chip"><b>NXP RT1180</b><span class="tag">官方</span></div>
+    <div class="chip"><b>逐飞 STC8H8K64</b><span class="tag">官方</span></div>
+    <div class="chip"><b>逐飞 STC32G</b><span class="tag">官方</span></div>
+    <div class="chip"><b>逐飞 MSPM0</b><span class="tag">官方</span></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>29</b><span>KNOWLEDGE</span></div>
+    <div class="stat"><b>58</b><span>MODULES</span></div>
+    <div class="stat"><b>225</b><span>FILES</span></div>
+    <div class="stat"><b>8</b><span>ALGORITHMS</span></div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 B · 搜索优先</title>
+<style>
+  :root{
+    --bg:#070a0f; --panel:#0f151f; --line:#1c2634;
+    --text:#e8eef7; --muted:#7f8ea3; --muted2:#5c6a7d;
+    --accent:#ffb454; --teal:#46d3bb; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#121a26 0%,#070a0f 55%);
+    color:var(--text);font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px}
+  .mark{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:24px;font-weight:800;
+    color:#1a1206;background:linear-gradient(145deg,#ffb454,#e0762b);box-shadow:0 14px 36px rgba(255,180,84,.28);margin-bottom:22px}
+  h1{font-size:30px;letter-spacing:-.4px;margin-bottom:8px}
+  .sub{color:var(--muted);font-size:13.5px;margin-bottom:30px}
+  .search{width:min(680px,92vw);display:flex;align-items:center;gap:12px;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:16px 20px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+  .search span{color:var(--muted2)}
+  .search .ph{flex:1;color:var(--muted2);font-size:15px}
+  .search kbd{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 7px}
+  .hot{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0 0;max-width:680px}
+  .hot b{font:11px var(--mono);color:var(--muted2);margin-right:4px;align-self:center}
+  .pill{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:5px 12px}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(680px,92vw);margin-top:44px}
+  .mini{background:rgba(15,21,31,.75);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .mini b{font-size:14px}
+  .mini span{font-size:12px;color:var(--muted)}
+  .mini em{font:10px var(--mono);color:var(--teal);font-style:normal}
+  .foot{position:fixed;bottom:22px;font:10.5px var(--mono);color:var(--muted2);letter-spacing:1px}
+</style>
+</head>
+<body>
+  <div class="mark">芯</div>
+  <h1>想查点什么？</h1>
+  <div class="sub">知识 · 芯片 · 外设 · 官方代码 · 算法公式，一次搜完</div>
+
+  <div class="search">
+    <span>⌕</span>
+    <div class="ph">开漏 / 串口 / PID / OLED / 编码器 / HAL_UART_Init …</div>
+    <kbd>/</kbd>
+  </div>
+
+  <div class="hot">
+    <b>热门</b>
+    <span class="pill">开漏输出</span>
+    <span class="pill">串级 PID</span>
+    <span class="pill">OLED 显存</span>
+    <span class="pill">编码器测速</span>
+    <span class="pill">卡尔曼与互补滤波</span>
+  </div>
+
+  <div class="row">
+    <div class="mini"><b>知识速查</b><span>29 个知识点 × 3 种深度</span><em>ENTER →</em></div>
+    <div class="mini"><b>官方代码库</b><span>9 系列 · 58 模块 · 225 文件</span><em>ENTER →</em></div>
+    <div class="mini"><b>算法速览</b><span>8 条公式与整定步骤</span><em>ENTER →</em></div>
+  </div>
+
+  <div class="foot">芯知 / EMBEDDED REFERENCE</div>
+</body>
+</html>
