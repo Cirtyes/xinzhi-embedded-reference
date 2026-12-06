@@ -16,3 +16,9 @@ desktop.ini
 node_modules/
 __pycache__/
 *.pyc
+
+# ä¯ÀÀÆ÷/ÁÙÊ±ÅäÖÃÄ¿Â¼
+_hp/
+_hl/
+_e*/
+_shots/

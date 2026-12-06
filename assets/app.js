@@ -719,8 +719,7 @@
     }
 
     var targetAlgos = algosForTarget(t.id);
-    if (targetAlgos.length) {
-      view.appendChild(el('section', { class: 'algo-inline' }, [
+    if (targetAlgos.length) {      view.appendChild(el('section', { class: 'algo-inline' }, [
         el('div', { class: 'algo-strip-head' }, [
           el('h2', { text: '相关算法：公式与原理' }),
           el('p', { text: '先看公式和整定顺序，再对照下面的官方例程。' })
@@ -732,6 +731,56 @@
           ]);
         }))
       ]));
+    }
+
+    if (t.id !== 'pid') {
+      view.appendChild(el('div', { class: 'xref' }, [
+        el('span', { class: 'xref-k', text: '控制算法' }),
+        el('div', { class: 'xref-b' }, [
+          el('b', { text: 'PID / 串级 PID 通用源码' }),
+          el('span', { text: '与芯片无关的 C 实现，可直接嵌进本系列的定时器中断里；串级怎么接见算法页。' })
+        ]),
+        el('a', { class: 'xref-go', href: '#/code/pid', text: '打开 →' })
+      ]));
+    }
+
+    var cands = (CAT.candidates || []);
+    if (t.id === 'pid' || t.id === 'sensors') {
+      var picked = cands.filter(function (c) {
+        return t.id === 'pid' ? c.cat.indexOf('PID') >= 0 : c.cat.indexOf('PID') < 0;
+      });
+      if (picked.length) {
+        view.appendChild(el('div', { class: 'section-head' }, [
+          el('div', {}, [
+            el('h2', { text: '候选方案（按 star 排序）' }),
+            el('p', { text: '同类实现里评分与可行性最高的几份，当前收录其中一份，其余可点进仓库自取。' })
+          ])
+        ]));
+        picked.forEach(function (c) {
+          view.appendChild(el('div', { class: 'topic-block' }, [
+            el('div', { class: 'topic-head' }, [el('h3', { text: c.cat })]),
+            el('div', { style: 'padding:6px 14px 14px' }, [
+              el('table', { class: 'sha' }, [
+                el('thead', {}, [el('tr', {}, [
+                  el('th', { text: '仓库' }), el('th', { text: 'star' }),
+                  el('th', { text: '许可' }), el('th', { text: '备注' })
+                ])]),
+                el('tbody', {}, c.items.map(function (it) {
+                  return el('tr', {}, [
+                    el('td', {}, [el('a', {
+                      href: 'https://github.com/' + it.repo, target: '_blank', rel: 'noopener',
+                      style: 'color:var(--teal)', text: it.repo
+                    })]),
+                    el('td', { text: String(it.stars) }),
+                    el('td', { text: it.license }),
+                    el('td', { text: it.note })
+                  ]);
+                }))
+              ])
+            ])
+          ]));
+        });
+      }
     }
 
     if (t.status !== 'mirrored') {
@@ -810,7 +859,8 @@
         el('span', { class: 'eyebrow', text: t.name + ' / ' + t.lib }),
         el('h2', { text: ex.title })
       ]),
-      el('div', { class: 'module-files', text: (ex.files || []).length + ' 个源文件 · ' + (ex.tree || []).length + ' 个工程文件' })
+      el('div', { class: 'module-files',
+        text: (ex.files || []).length + ' 个源文件' + ((ex.tree || []).length ? ' · ' + ex.tree.length + ' 个工程文件' : '') })
     ]));
     view.appendChild(el('p', { class: 'detail-desc', text: ex.desc }));
 

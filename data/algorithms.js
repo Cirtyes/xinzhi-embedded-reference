@@ -156,6 +156,37 @@ window.ALGOS = [
     caveat: null
   },
   {
+    id: 'pid-nesting',
+    title: '串级 PID 怎么嵌套',
+    sub: '两个单环控制器串起来：外环出目标，内环出执行量',
+    tags: ['PID', '串级', '嵌套', '工程结构'],
+    links: [{ target: 'pid', topic: 'pid-pms67' }, { target: 'sf-mspm0', topic: 'motor' }],
+    formulas: [
+      { label: '外环', expr: 'target_in = PID_outer(目标角度 − 实测角度)' },
+      { label: '内环', expr: 'pwm = PID_inner(target_in − 实测角速度)' },
+      { label: '周期', expr: 'T_inner = 1~2 ms，T_outer = 5~10 ms' },
+      { label: '限幅', expr: '|target_in| ≤ 内环量程 × 60%~80%' }
+    ],
+    principles: [
+      '「嵌套」不是新算法，而是把两份单环 PID 的结构体（或两份实现）分别实例化，再把外环的输出当成内环的输入。',
+      '典型代码结构：两个 PID 句柄 pid_angle、pid_speed；定时器 1ms 里跑内环，每 5 次跑一次外环，外环结果写进内环的目标值。',
+      '两个环的采样周期必须固定且内环更快；外环输出要限幅、最好加斜率限制，否则目标突变会把内环打饱和。',
+      '调参顺序固定：先断外环调内环（快、无静差），再合外环从纯 P 开始加 D，最后少量 I。内外环一起调一定调不出来。'
+    ],
+    steps: [
+      '把两份 PID 实现各实例化一个（同一份代码也可以实例化两次）。',
+      '先只跑内环：给定速度目标，调到响应快、无静差、无明显超调。',
+      '接外环：外环周期设为内环的 3~5 倍，输出限幅到内环量程的 60%~80%。',
+      '外环先 P 后 D 再 I，用「手推扰动能回正且不振荡」作为收敛标准。'
+    ],
+    params: [
+      { name: '内环周期', value: '1~2 ms', note: '速度 / 电流环' },
+      { name: '外环周期', value: '5~10 ms', note: '角度 / 位置环' },
+      { name: '外环输出限幅', value: '60%~80% 内环量程', note: '防止内环顶死' }
+    ],
+    caveat: '嵌套是「结构」，不是库函数：官方 SDK 与开源 PID 库都只提供单环，串级需要你自己把两个实例接起来。'
+  },
+  {
     id: 'sensor-temp',
     title: '温湿度传感器换算',
     sub: 'DHT11 单总线 / SHT30 I2C 的数字量与物理量',

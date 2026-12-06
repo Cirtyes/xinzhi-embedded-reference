@@ -145,6 +145,16 @@ SETUP = {
         'idf.py build flash monitor 完成编译、烧录与串口监视。',
         '引脚由 menuconfig 里的 CONFIG_* 宏或示例源码定义，换板先改这里。'
     ],
+    'pid': [
+        '把 pid.c / pid.h 直接加入你的工程，不需要任何芯片专用依赖。',
+        '在固定周期的定时器中断里调用一次 PID 计算，输入目标值与实测值。',
+        '输出接 PWM 占空比或电机驱动；输出与积分都要限幅。'
+    ],
+    'sensors': [
+        '驱动通过 I2C / 单总线读取，先实现对应的读写接口（read/write 回调或 HAL 函数）。',
+        'SHT3x 需要 CRC 校验；BMP280 需要先读出厂校准参数；MPU6050 建议静止校准零偏。',
+        '换算公式见「算法速览」中的温湿度 / 地磁 / 气压条目。'
+    ],
 }
 
 
@@ -556,6 +566,45 @@ def main():
         },
     ]
 
+    extra_path = DATA / 'extra.json'
+    if extra_path.exists():
+        extra = json.loads(extra_path.read_text(encoding='utf-8'))
+        for t in extra['targets']:
+            examples = []
+            for ex in t['examples']:
+                files = []
+                for f in ex['files']:
+                    files.append({
+                        'name': f['name'], 'rel': f.get('rel', f['name']), 'path': f['path'],
+                        'upstream_path': f['upstream_path'],
+                        'url': f['url'], 'blob_url': f['blob_url'],
+                        'bytes': f['bytes'], 'sha256': f['sha256'],
+                        'text': f['text'], 'plain': strip_comments(f['text']),
+                    })
+                files.sort(key=lambda f: (
+                    0 if f['name'].lower().startswith('main.') else 1,
+                    0 if f['name'].rsplit('.', 1)[-1].lower() in ('c', 'cpp') else 1,
+                    f['name'].lower()))
+                examples.append({
+                    'topic': ex['topic'], 'title': ex['title'], 'desc': ex['desc'],
+                    'project_path': ex['project_path'], 'project_url': ex['project_url'],
+                    'repo': ex['repo'], 'commit': ex['commit'],
+                    'stars': ex.get('stars'), 'license': ex.get('license'),
+                    'note': ex.get('note'), 'tree': ex.get('tree', []),
+                    'setup': SETUP.get(t['id'], []), 'files': files,
+                })
+            targets.append({
+                'id': t['id'], 'group': 'community', 'name': t['name'], 'lib': t['lib'],
+                'libTip': '官方 SDK 没有通用实现，按 star 与可移植性挑选的开源库。',
+                'chip': t['chip'], 'vendor': t['vendor'], 'stack': t['stack'],
+                'status': 'mirrored', 'desc': t['desc'],
+                'docs': [{'label': ex['repo'] + '（' + str(ex.get('stars', 0)) + '★）',
+                          'url': 'https://github.com/' + ex['repo']}
+                         for ex in t['examples']],
+                'provenance': {'说明': '社区开源库，许可证随代码保留'},
+                'examples': examples,
+            })
+
     spl_path = DATA / 'spl.json'
     if spl_path.exists():
         spl = json.loads(spl_path.read_text(encoding='utf-8'))
@@ -576,6 +625,8 @@ def main():
 
     payload = {'targets': targets, 'generated_from': manifest['generated_from'],
                'licenses': manifest.get('licenses', [])}
+    if extra_path.exists():
+        payload['candidates'] = json.loads(extra_path.read_text(encoding='utf-8')).get('candidates', [])
     body = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
     (DATA / 'catalog.js').write_text(
         '/* 由 tools/build_catalog.py 生成，请勿手改。 */\n'

@@ -645,6 +645,20 @@ table.sha td { color: var(--muted); font-family: var(--mono); word-break: break-
   color: var(--muted);
 }
 
+/* ---------------- 交叉引用卡片 ---------------- */
+.xref {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-left: 2px solid var(--teal);
+  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  border-radius: 0 12px 12px 0;
+  padding: 14px 18px; margin: 0 0 18px;
+}
+.xref-k { font: 9.5px var(--mono); letter-spacing: 1.6px; color: var(--teal); }
+.xref-b { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; }
+.xref-b b { font-size: 13.5px; font-weight: 600; }
+.xref-b span { font-size: 12px; color: var(--muted); }
+.xref-go { font: 10.5px var(--mono); color: var(--accent); border: 1px solid rgba(251,191,36,.4); padding: 3px 9px; border-radius: 4px; }
+
 /* ---------------- 芯片功能目录 ---------------- */
 .toc { display: flex; flex-direction: column; gap: 8px; }
 .toc-row {
@@ -794,7 +808,7 @@ body.is-home { background: radial-gradient(100% 70% at 50% 0%, #081420 0%, var(-
 .board-pad p { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .board-pad .go { font: 9.5px var(--mono); color: var(--accent); letter-spacing: 1.4px; }
 
-.board-sockets { display: grid; grid-template-columns: repeat(9, 1fr); gap: 9px; margin-top: 20px; }
+.board-sockets { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 9px; margin-top: 20px; }
 .socket {
   border: 1px dashed rgba(34,211,238,.26); padding: 10px 6px 8px;
   text-align: center; border-radius: 2px; transition: border-color .16s, background .16s;

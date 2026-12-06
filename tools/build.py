@@ -13,6 +13,7 @@ STEPS = [
     ('解包 STC 官方演示代码', 'build_stc.py'),
     ('抓取逐飞官方开源库', 'build_seekfree.py'),
     ('抓取 ESP-IDF 官方示例', 'build_esp32.py'),
+    ('抓取社区 PID 与传感器驱动', 'build_extra.py'),
     ('生成站点数据 catalog.js', 'build_catalog.py'),
 ]
 

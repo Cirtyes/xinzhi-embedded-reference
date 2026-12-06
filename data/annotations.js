@@ -130,7 +130,37 @@ window.ANNO_DICT = [
   { k: 'oled_pixel', t: '画点：所有图形最终都落到这里' },
   { k: 'oled_show_string', t: '显示字符串（内部查字库逐列写入）' },
   { k: 'system_delay_ms', t: '系统延时，单位毫秒' },
-  { k: 'delay_ms', t: '毫秒级软件延时' }
+  { k: 'delay_ms', t: '毫秒级软件延时' },
+
+  /* —— PID 控制（社区实现） —— */
+  { k: 'PID_Init', t: 'PID 初始化：写入 Kp/Ki/Kd 与输出限幅' },
+  { k: 'PID_Compute', t: '执行一次 PID 计算：输入目标与实际，返回控制量' },
+  { k: 'PID_Calc', t: '执行一次 PID 计算' },
+  { k: 'PID_Reset', t: '复位积分与历史误差' },
+  { k: 'pid_init', t: 'PID 初始化：设置参数与限幅' },
+  { k: 'pid_compute', t: 'PID 单步计算' },
+  { k: 'pid_update', t: '更新 PID：算误差、积分、微分并输出' },
+  { k: 'pid_calculate', t: 'PID 计算入口' },
+  { k: 'kp', t: '比例系数：误差越大输出越大' },
+  { k: 'ki', t: '积分系数：消除稳态误差' },
+  { k: 'kd', t: '微分系数：抑制超调' },
+
+  /* —— 传感器驱动 —— */
+  { k: 'sht3x_init', t: 'SHT3x 初始化并探测器件地址' },
+  { k: 'sht3x_measure_blocking_read', t: '阻塞测量一次温湿度（含 CRC 校验）' },
+  { k: 'sht3x_read', t: '读取温湿度原始值' },
+  { k: 'sensirion_i2c_write', t: '底层 I2C 写，需按平台实现' },
+  { k: 'sensirion_i2c_read', t: '底层 I2C 读，需按平台实现' },
+  { k: 'bmp280_init', t: 'BMP280 初始化：复位、读校准参数、配置采样' },
+  { k: 'bmp280_read_temperature', t: '读温度（内部做二阶补偿）' },
+  { k: 'bmp280_read_pressure', t: '读气压' },
+  { k: 'bmp280_read', t: '一次读取温度与气压' },
+  { k: 'MPU6050_Init', t: 'MPU6050 初始化：量程、低通、唤醒' },
+  { k: 'MPU6050_Read_All', t: '一次读出加速度、角速度与温度' },
+  { k: 'MPU6050_Read_Accel', t: '读三轴加速度' },
+  { k: 'MPU6050_Read_Gyro', t: '读三轴角速度' },
+  { k: 'Kalman', t: '卡尔曼滤波：融合加速度与陀螺，输出姿态角' },
+  { k: 'DHT22', t: 'DHT22 单总线读写：时序敏感，读期间关中断' }
 ];
 
 /* 标识符片段词典：用于逐行解释宏、变量名（按片段匹配，取第一个命中）。 */
