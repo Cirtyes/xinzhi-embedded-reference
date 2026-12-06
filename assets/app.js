@@ -123,6 +123,11 @@
     return id;
   }
 
+  function statusText(t) {
+    if (t.status !== 'mirrored') return '仅官方入口';
+    return t.group === 'community' ? '社区开源 · 已收录' : '官方原件 · 已收录';
+  }
+
   function shortLib(lib) {
     if (!lib) return '';
     if (lib.indexOf('HAL') >= 0) return 'HAL';
@@ -665,7 +670,7 @@
         el('div', { class: 'target-top' }, [
           el('span', { class: 'target-name', text: t.name }),
           el('span', { class: 'badge ' + (t.status === 'mirrored' ? 'ok' : 'link'),
-            text: t.status === 'mirrored' ? '官方原件 · 已收录' : '仅官方入口' })
+            text: statusText(t) })
         ]),
         el('div', { class: 'target-sub', text: t.lib + ' · ' + t.chip }),
         el('div', { class: 'target-chip', text: t.stack }),
@@ -687,7 +692,7 @@
     view.appendChild(el('div', { class: 'detail-head' }, [
       el('h2', { text: t.name }),
       el('span', { class: 'badge ' + (t.status === 'mirrored' ? 'ok' : 'link'),
-        text: t.status === 'mirrored' ? '官方原件 · 已收录' : '仅官方入口' })
+        text: statusText(t) })
     ]));
     view.appendChild(el('p', { class: 'detail-desc', text: t.desc }));
 
