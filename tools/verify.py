@@ -69,6 +69,16 @@ def main():
                 if not p.exists() or sha(p) != f['sha256']:
                     print('校验失败', f['path']); bad += 1
 
+    extra = DATA / 'extra.json'
+    if extra.exists():
+        for t in json.loads(extra.read_text(encoding='utf-8'))['targets']:
+            for g in t['examples']:
+                for f in g['files']:
+                    total += 1
+                    p = ROOT / f['path']
+                    if not p.exists() or sha(p) != f['sha256']:
+                        print('校验失败', f['path']); bad += 1
+
     print(f'已校验 {total} 个文件，失败 {bad} 个。')
     return 1 if bad else 0
 
