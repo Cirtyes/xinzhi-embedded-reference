@@ -155,6 +155,11 @@ SETUP = {
         'SHT3x 需要 CRC 校验；BMP280 需要先读出厂校准参数；MPU6050 建议静止校准零偏。',
         '换算公式见「算法速览」中的温湿度 / 地磁 / 气压条目。'
     ],
+    'vision': [
+        '先把摄像头驱动跑通，确认能拿到一帧灰度图（MT9V03X / OV7670）。',
+        '二值化后交给八邻域扫线，得到左右边线与中线；元素识别在边线基础上做。',
+        '信标组用连通域统计面积与质心定位灯；PVC 组按行扫描赛道边线。'
+    ],
 }
 
 
@@ -604,6 +609,44 @@ def main():
                 'provenance': {'说明': '社区开源库，许可证随代码保留'},
                 'examples': examples,
             })
+
+    vis_path = DATA / 'vision.json'
+    if vis_path.exists():
+        vis = json.loads(vis_path.read_text(encoding='utf-8'))['target']
+        examples = []
+        for ex in vis['examples']:
+            files = []
+            for f in ex['files']:
+                files.append({
+                    'name': f['name'], 'rel': f.get('rel', f['name']), 'path': f['path'],
+                    'upstream_path': f['upstream_path'],
+                    'url': f['url'], 'blob_url': f['blob_url'],
+                    'bytes': f['bytes'], 'sha256': f['sha256'],
+                    'text': f['text'], 'plain': strip_comments(f['text']),
+                })
+            files.sort(key=lambda f: (
+                0 if f['name'].lower().startswith('main.') else 1,
+                0 if f['name'].rsplit('.', 1)[-1].lower() == 'c' else 1,
+                f['name'].lower()))
+            examples.append({
+                'topic': ex['topic'], 'title': ex['title'], 'desc': ex['desc'],
+                'project_path': ex['project_path'], 'project_url': ex['project_url'],
+                'repo': ex['repo'], 'commit': ex['commit'],
+                'stars': ex.get('stars'), 'license': ex.get('license'),
+                'note': ex.get('note'), 'tree': ex.get('tree', []),
+                'setup': SETUP.get('vision', []), 'files': files,
+            })
+        targets.append({
+            'id': vis['id'], 'group': 'community', 'name': vis['name'], 'lib': vis['lib'],
+            'libTip': '智能车竞赛里最常见的几份开源视觉实现。',
+            'chip': vis['chip'], 'vendor': vis['vendor'], 'stack': vis['stack'],
+            'status': 'mirrored', 'desc': vis['desc'],
+            'docs': list({ex['repo']: {'label': ex['repo'] + '（' + str(ex.get('stars', 0)) + '★）',
+                                       'url': 'https://github.com/' + ex['repo']}
+                          for ex in vis['examples']}.values()),
+            'provenance': {'说明': '社区开源项目，许可证随代码保留'},
+            'examples': examples,
+        })
 
     spl_path = DATA / 'spl.json'
     if spl_path.exists():

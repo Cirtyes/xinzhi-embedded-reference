@@ -659,6 +659,82 @@ table.sha td { color: var(--muted); font-family: var(--mono); word-break: break-
 .xref-b span { font-size: 12px; color: var(--muted); }
 .xref-go { font: 10.5px var(--mono); color: var(--accent); border: 1px solid rgba(251,191,36,.4); padding: 3px 9px; border-radius: 4px; }
 
+/* ---------------- 引脚图 ---------------- */
+.chip-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.chip-tab {
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px;
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  background: var(--panel); font-size: 13.5px; color: var(--text);
+}
+.chip-tab span { font: 9px var(--mono); color: var(--muted-2); letter-spacing: 1px; }
+.chip-tab.active { border-color: var(--teal); background: var(--teal-soft); color: var(--teal); }
+
+.pin-stage { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+
+.pkg { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pkg-row { display: flex; gap: 3px; }
+.pkg-mid { display: flex; align-items: center; gap: 10px; }
+.pkg-col { display: flex; flex-direction: column; gap: 3px; }
+.pkg-body {
+  width: 210px; height: 210px; border: 1px solid var(--line); border-radius: 6px;
+  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  display: grid; place-content: center; text-align: center; gap: 4px;
+  box-shadow: inset 0 0 0 6px rgba(34,211,238,.04);
+}
+.pkg-ico { font-size: 22px; color: var(--teal); }
+.pkg-body strong { font-size: 13px; }
+.pkg-body em { font-style: normal; font: 9px var(--mono); color: var(--muted-2); letter-spacing: 1px; }
+
+.pkg-pin {
+  display: flex; align-items: center; gap: 4px;
+  border: 1px solid var(--line); border-radius: 3px;
+  background: var(--panel); color: var(--muted);
+  font: 8.5px var(--mono); padding: 2px 4px; min-width: 52px;
+}
+.pkg-pin span { color: var(--muted-2); font-size: 8px; }
+.pkg-pin b { font-weight: 500; font-family: var(--mono); }
+.pkg-pin:hover { border-color: var(--teal); color: var(--text); }
+.pkg-pin.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pkg-pin.t-power { opacity: .7; }
+.pkg-pin.t-debug { border-style: dashed; }
+.pkg-col .pkg-pin { justify-content: flex-start; }
+.pkg-col.right .pkg-pin { flex-direction: row-reverse; }
+.pkg-row.bottom .pkg-pin { flex-direction: column-reverse; align-items: center; min-width: 44px; padding: 3px 2px; }
+.pkg-row.top .pkg-pin { flex-direction: column; align-items: center; min-width: 44px; padding: 3px 2px; }
+
+.pin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.gpio-cell {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  padding: 10px 8px; display: flex; flex-direction: column; gap: 3px; text-align: left;
+}
+.gpio-cell b { font: 11px var(--mono); }
+.gpio-cell span { font-size: 10px; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gpio-cell:hover { border-color: var(--teal); }
+.gpio-cell.on { border-color: var(--accent); background: var(--accent-soft); }
+
+.pin-detail {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  padding: 16px 18px; position: sticky; top: 76px;
+}
+.pin-detail-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.pin-no { font: 9.5px var(--mono); letter-spacing: 1.4px; color: var(--muted-2); }
+.pin-detail-head h3 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+.pin-type { font: 9px var(--mono); padding: 2px 7px; border-radius: 20px; border: 1px solid var(--line); color: var(--teal); }
+.pin-type.t-power { color: var(--accent); }
+.pin-type.t-debug { color: var(--muted); }
+
+.pin-funcs { display: flex; flex-direction: column; gap: 1px; background: var(--line-soft); border-radius: 8px; overflow: hidden; }
+.pin-func { display: flex; gap: 10px; padding: 8px 11px; background: var(--panel-2); font-size: 12.5px; }
+.pf-k { flex: 0 0 46px; font: 9.5px var(--mono); color: var(--muted-2); padding-top: 2px; }
+.pf-v { color: var(--text); word-break: break-word; }
+.pin-note { font-size: 11.5px; color: var(--muted); margin: 12px 0 8px; line-height: 1.7; }
+.pin-ds { font: 10.5px var(--mono); color: var(--teal); }
+
+@media (max-width: 980px) {
+  .pin-stage { grid-template-columns: 1fr; }
+  .pin-detail { position: static; }
+}
+
 /* ---------------- 芯片功能目录 ---------------- */
 .toc { display: flex; flex-direction: column; gap: 8px; }
 .toc-row {

@@ -24,7 +24,9 @@
     openTopic: null,
     openFile: null,
     showAll: {},
-    mode: 'trim'
+    mode: 'trim',
+    pinChip: null,
+    pinSel: 10
   };
 
   var prefs = loadPrefs();
@@ -251,7 +253,6 @@
     var raw = (location.hash || '#/home').replace(/^#\/?/, '');
     var parts = raw.split('/').filter(Boolean);
     var route = parts[0] || 'home';
-    // 每次解析都重置代码库的三级状态，避免返回上一层时还停留在原页面
     state.openTarget = null;
     state.openTopic = null;
     state.openFile = null;
@@ -265,6 +266,9 @@
       var p = parts[1] || '';
       if (p === 'algo') { state.cat = 'algo'; p = ''; }
       state.param = p;
+    } else if (route === 'pinout') {
+      state.pinChip = parts[1] || state.pinChip || null;
+      state.pinSel = parts[2] ? Number(parts[2]) : state.pinSel;
     }
     state.route = route;
   }
@@ -285,7 +289,7 @@
   /* ---------------- 渲染入口 ---------------- */
   function render() {
     clear(view);
-    var titles = { home: '首页', knowledge: '知识速查', code: '官方代码库', sources: '资料与来源', saved: '我的收藏' };
+    var titles = { home: '首页', knowledge: '知识速查', code: '官方代码库', pinout: '引脚图', sources: '资料与来源', saved: '我的收藏' };
     crumbEl.textContent = titles[state.route] || '首页';
     document.body.classList.toggle('is-home', state.route === 'home');
     Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
@@ -297,6 +301,7 @@
     if (state.route === 'home') renderHome();
     else if (state.route === 'knowledge') renderKnowledge();
     else if (state.route === 'code') renderCode();
+    else if (state.route === 'pinout') renderPinout();
     else if (state.route === 'sources') renderSources();
     else if (state.route === 'saved') renderSaved();
     else renderHome();
@@ -1202,6 +1207,96 @@
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     toast('已下载 ' + a.download);
+  }
+
+  /* ---------------- 引脚图视图 ---------------- */
+  function pinSide(n) {
+    if (n <= 12) return 'left';
+    if (n <= 24) return 'bottom';
+    if (n <= 36) return 'right';
+    return 'top';
+  }
+
+  function renderPinout() {
+    var chips = (window.PINOUT && window.PINOUT.chips) || [];
+    if (!chips.length) {
+      view.appendChild(el('div', { class: 'empty' }, [el('strong', { text: '暂无引脚数据' })]));
+      return;
+    }
+    var chip = chips.filter(function (c) { return c.id === state.pinChip; })[0] || chips[0];
+    state.pinChip = chip.id;
+    var sel = chip.pins.filter(function (p) { return p.n === state.pinSel; })[0] || chip.pins[0];
+    state.pinSel = sel.n;
+
+    view.appendChild(el('div', { class: 'section-head' }, [
+      el('div', {}, [
+        el('h2', { text: '引脚图' }),
+        el('p', { text: '点任意引脚，查看它可配置的功能、默认复用与限制。' })
+      ])
+    ]));
+
+    view.appendChild(el('div', { class: 'chip-tabs' }, chips.map(function (c) {
+      return el('button', {
+        class: 'chip-tab' + (c.id === chip.id ? ' active' : ''),
+        onclick: function () {
+          state.pinChip = c.id;
+          state.pinSel = c.pins[0].n;
+          go('#/pinout/' + c.id + '/' + c.pins[0].n);
+        }
+      }, [c.name, el('span', { text: c.package })]);
+    })));
+
+    var stage = el('div', { class: 'pin-stage' });
+
+    if (chip.layout === 'quad') {
+      var sides = { left: [], bottom: [], right: [], top: [] };
+      chip.pins.forEach(function (p) { sides[pinSide(p.n)].push(p); });
+      var pinBtn = function (p) {
+        return el('button', {
+          class: 'pkg-pin t-' + p.type + (p.n === sel.n ? ' on' : ''),
+          title: p.name,
+          onclick: function () { state.pinSel = p.n; go('#/pinout/' + chip.id + '/' + p.n); }
+        }, [el('span', { text: String(p.n) }), el('b', { text: p.name })]);
+      };
+      stage.appendChild(el('div', { class: 'pkg' }, [
+        el('div', { class: 'pkg-row top' }, sides.top.map(pinBtn)),
+        el('div', { class: 'pkg-mid' }, [
+          el('div', { class: 'pkg-col left' }, sides.left.map(pinBtn)),
+          el('div', { class: 'pkg-body' }, [
+            el('span', { class: 'pkg-ico', text: '⊞' }),
+            el('strong', { text: chip.name }),
+            el('em', { text: chip.package })
+          ]),
+          el('div', { class: 'pkg-col right' }, sides.right.map(pinBtn))
+        ]),
+        el('div', { class: 'pkg-row bottom' }, sides.bottom.map(pinBtn))
+      ]));
+    } else {
+      stage.appendChild(el('div', { class: 'pin-grid' }, chip.pins.map(function (p) {
+        return el('button', {
+          class: 'gpio-cell t-' + p.type + (p.n === sel.n ? ' on' : ''),
+          onclick: function () { state.pinSel = p.n; go('#/pinout/' + chip.id + '/' + p.n); }
+        }, [el('b', { text: p.name }), el('span', { text: (p.funcs[0] || [])[1] || '' })]);
+      })));
+    }
+
+    stage.appendChild(el('div', { class: 'pin-detail' }, [
+      el('div', { class: 'pin-detail-head' }, [
+        el('span', { class: 'pin-no', text: 'PIN ' + sel.n }),
+        el('h3', { text: sel.name }),
+        el('span', { class: 'pin-type t-' + sel.type, text: ({ io: 'GPIO', power: '电源', debug: '调试', system: '系统' })[sel.type] || 'GPIO' })
+      ]),
+      el('div', { class: 'pin-funcs' }, sel.funcs.map(function (f) {
+        return el('div', { class: 'pin-func' }, [
+          el('span', { class: 'pf-k', text: f[0] }),
+          el('span', { class: 'pf-v', text: f[1] })
+        ]);
+      })),
+      el('p', { class: 'pin-note', text: chip.note }),
+      el('a', { class: 'pin-ds', href: chip.datasheet, target: '_blank', rel: 'noopener' }, ['官方数据手册 ↗'])
+    ]));
+
+    view.appendChild(stage);
   }
 
   /* ---------------- 资料与来源视图 ---------------- */

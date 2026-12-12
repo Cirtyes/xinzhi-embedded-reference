@@ -79,6 +79,15 @@ def main():
                     if not p.exists() or sha(p) != f['sha256']:
                         print('校验失败', f['path']); bad += 1
 
+    vis = DATA / 'vision.json'
+    if vis.exists():
+        for g in json.loads(vis.read_text(encoding='utf-8'))['target']['examples']:
+            for f in g['files']:
+                total += 1
+                p = ROOT / f['path']
+                if not p.exists() or sha(p) != f['sha256']:
+                    print('校验失败', f['path']); bad += 1
+
     print(f'已校验 {total} 个文件，失败 {bad} 个。')
     return 1 if bad else 0
 
