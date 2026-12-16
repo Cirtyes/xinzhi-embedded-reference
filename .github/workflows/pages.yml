@@ -28,6 +28,8 @@ jobs:
           mkdir -p _site
           cp -r index.html assets data _site/
           touch _site/.nojekyll
+          mkdir -p _site/beacon-sim
+          node beacon-sim/portable.js _site/beacon-sim/index.html
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

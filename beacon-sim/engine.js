@@ -1,0 +1,649 @@
+// Distances in metres. The drawing's bottom left is (0,0); yaw 0 faces +Y.
+'use strict';
+const Field = {
+  width: 6.5,
+  depth: 6,
+  start: { cx: 3.25, y: 0, width: 0.8, depth: 0.5 },
+  layouts: [
+    [
+      [1.6, 1.7],
+      [3.4, 2.0],
+      [4.7, 2.7],
+      [3.2, 3.4],
+      [1.6, 3.5],
+      [2.7, 5.1],
+      [4.7, 4.7],
+    ],
+    [
+      [1.5, 1.8],
+      [3.8, 1.8],
+      [3.5, 3.3],
+      [4.7, 4.4],
+      [3.0, 5.0],
+      [1.0, 4.3],
+      [2.1, 3.3],
+    ],
+  ],
+  sequences: [
+    '12 45 67 34 25 14 23',
+    '15 46 37 24 15 34 12',
+    '23 14 25 34 67 45 21',
+    '21 54 67 43 52 14 23 47 56 24',
+    '14 25 46 37 24 56 14 23 47 65',
+    '15 24 37 46 25 14 23 45 67 34',
+  ],
+  lamp: {
+    radius: 0.13,
+    height: 0.015,
+    holeRadius: 0.0075,
+    sensorRange: 0.08,
+    holes: [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3].map((a) => [0.054 * Math.sin(a), 0.054 * Math.cos(a)]),
+  },
+};
+const newTracker = typeof module === 'undefined' ? buildTracker : require('./controller/bridge');
+const dynamics = typeof module === 'undefined' ? Plant : require('./plant');
+// Tunable engineering estimates, not mandated race specifications.
+const sensors = typeof module === 'undefined' ? DriveBoard : require('./board');
+const Model = {
+  ...sensors.defaults,
+  cameraPitch: 0.34,
+  focalPx: 112,
+  radius: 0.12,
+  headRadius: 0.05,
+  track: 0.104,
+  wheel: 0.032,
+  mass: 1.35,
+  speed: 1.05,
+  friction: 0.57,
+  latency: 40,
+  gain: 4.2,
+  dt: 0.005,
+  shellMass: 0.32,
+  headMass: 0.085,
+  cg: 0.048,
+  tire: 0.75,
+  rolling: 0.013,
+  inertia: 0.000115,
+  voltage: 11.4,
+  batteryR: 0.13,
+  ampLimit: 2.8,
+  ke: 0.115,
+  resistance: 2.35,
+  trim: 1.5,
+  magnet: 1.65,
+  jitter: 8,
+  loss: 2,
+  noise: 7,
+  exposure: 5,
+  distortion: -0.035,
+  glare: 2,
+  threshold: 170,
+  sensorMM: 58,
+  dwell: 20,
+  switchMs: 120,
+  timeout: 180,
+  offset: 0,
+  heading: 0,
+  seed: 22,
+};
+const Optics = { width: 320, height: 180, focal: 112, pitch: 0.34, offset: 0.047, heightAGL: 0.265 };
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+const dome = (d) => Field.lamp.height * Math.max(0, 1 - (d / Field.lamp.radius) ** 2);
+
+// Independent referee: approximate the three upward photocouplers as vertical rays.
+function triggered(x, y, z, r, [lx, ly], range = Field.lamp.sensorRange, holes = Field.lamp.holes) {
+  return holes.some(([u, v, reach = range]) => {
+    const q = r * r - (x - lx - u) ** 2 - (y - ly - v) ** 2;
+    return q >= 0 && z - Math.sqrt(q) - dome(Math.hypot(u, v)) <= reach;
+  });
+}
+function cameraPose(s) {
+  const mount = s.rig?.eye || [0, Optics.offset, 0.025, 0];
+  const yaw = s.headYaw,
+    pitch = s.config.cameraPitch + s.tilt;
+  const roll = 0.55 * s.roll,
+    arm = s.config.radius + mount[2];
+  const side = arm * Math.sin(roll) + mount[0] * Math.cos(roll),
+    forward = mount[1] * Math.cos(s.tilt) + arm * Math.cos(roll) * Math.sin(s.tilt);
+  return {
+    x: s.x + forward * Math.sin(yaw) + side * Math.cos(yaw),
+    y: s.y + forward * Math.cos(yaw) - side * Math.sin(yaw),
+    z: s.config.radius + s.lift + arm * Math.cos(roll) * Math.cos(s.tilt) - mount[1] * Math.sin(s.tilt),
+    yaw: yaw - mount[3],
+    pitch,
+    roll,
+  };
+}
+// Rasterize the IR channel only. No lamp IDs or world coordinates cross the link.
+function expose(s, pixels) {
+  const { width: w, height: h } = Optics,
+    f = s.config.focalPx,
+    p = cameraPose(s);
+  const sn = Math.sin(p.yaw),
+    cs = Math.cos(p.yaw),
+    sp = Math.sin(p.pitch),
+    cp = Math.cos(p.pitch);
+  const c = s.config;
+  // Seeded fixed-pattern read noise with a rolling window. Both display and
+  // threshold detector use this exact grayscale image, not a separate HUD model.
+  const begin = Math.floor(s.random() * pixels.length);
+  pixels.set(s.background.subarray(begin, begin + pixels.length));
+  if (s.random() * 100 < c.glare) {
+    const k = Math.floor(s.random() * (pixels.length - w - 3));
+    pixels.fill(245, k, k + 3);
+    pixels.fill(245, k + w, k + w + 3);
+  }
+  for (const id of s.active) {
+    const [x, y] = s.lamps[id - 1],
+      dx = x - p.x,
+      dy = y - p.y,
+      down = p.z - Field.lamp.height;
+    const forward = dx * sn + dy * cs,
+      depth = forward * cp + down * sp;
+    if (forward <= 0 || depth <= 0.01) continue;
+    // A line of sight through the near side of the shell is unusable.
+    const ox = s.x - p.x,
+      oy = s.y - p.y,
+      oz = p.z - s.config.radius - s.lift;
+    const t = clamp((ox * dx + oy * dy + oz * down) / (dx * dx + dy * dy + down * down), 0, 1);
+    if ((ox - t * dx) ** 2 + (oy - t * dy) ** 2 + (oz - t * down) ** 2 < s.config.radius ** 2) continue;
+    const a = (dx * cs - dy * sn) / depth,
+      b = (down * cp - forward * sp) / depth;
+    const u = a * Math.cos(p.roll) + b * Math.sin(p.roll),
+      v = b * Math.cos(p.roll) - a * Math.sin(p.roll);
+    const gain = 1 + c.distortion * (u * u + v * v);
+    if (Math.abs(u) > 2.05 || Math.abs(v) > 1.8) continue;
+    const noise = () => c.noise * (s.random() + s.random() - 1) * 0.17;
+    const blur = Math.abs(s.headRate) * f * c.exposure * 0.001 * (1 + u * u);
+    const cx = w / 2 + f * u * gain + noise(),
+      cy = h / 2 + f * v * gain + noise();
+    const rad = Math.max(1.7, (0.075 * f) / depth);
+    const rx = rad + blur / 2,
+      ry = Math.max(1.55, (rad * down) / Math.hypot(down, forward));
+    const intensity = Math.min(
+      255,
+      (288 * (s.rig?.light ?? 1) * Math.min(1, c.exposure / 4)) /
+        (1 + 0.009 * depth * depth + blur * 0.043),
+    );
+    for (let j = Math.max(0, Math.ceil(cy - ry)); j <= Math.min(h - 1, cy + ry); j++) {
+      for (let i = Math.max(0, Math.ceil(cx - rx)); i <= Math.min(w - 1, cx + rx); i++) {
+        if (((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) {
+          const k = j * w + i;
+          pixels[k] = clamp(Math.round(intensity + pixels[k] - 26), 0, 255);
+        }
+      }
+    }
+  }
+}
+function detect(pixels, threshold = 200) {
+  const { width: w } = Optics,
+    spots = [],
+    queue = [];
+  // In-place threshold + 4-connected component centroids. 0 marks visited pixels.
+  for (let i = 0; i < pixels.length; i++) {
+    if (pixels[i] < threshold) continue;
+    queue.length = 0;
+    queue.push(i);
+    pixels[i] = 0;
+    let x = 0,
+      y = 0;
+    for (let k = 0; k < queue.length; k++) {
+      const n = queue[k];
+      x += n % w;
+      y += Math.floor(n / w);
+      for (const m of [n - w, n + w, n - 1, n + 1]) {
+        if (pixels[m] >= threshold && Math.abs((n % w) - (m % w)) <= 1) {
+          queue.push(m);
+          pixels[m] = 0;
+        }
+      }
+    }
+    if (queue.length >= 3) spots.push({ u: x / queue.length, v: y / queue.length, area: queue.length });
+  }
+  return spots;
+}
+function navigate(spots, brain, params, travel) {
+  // Estimate bearing and range from the delayed camera centroids, using nominal tilt.
+  // Commit to a short encoder-only run when the beacon will leave the lower image.
+  if (brain.blind > 0) {
+    brain.blind -= Math.max(0, travel);
+    return [Math.min(params.speed, 0.52), 0, '越灯'];
+  }
+  const { pitch: a, focal: f, width: w, height: h } = Optics;
+  const candidates = spots
+    .map(({ u, v, area }) => {
+      const tx = (u - w / 2) / f,
+        ty = (v - h / 2) / f;
+      const forward = Math.cos(a) - ty * Math.sin(a);
+      const range =
+        ((Optics.heightAGL - Field.lamp.height) * forward) / Math.max(0.02, Math.sin(a) + ty * Math.cos(a));
+      const error = Math.atan2(tx, forward);
+      return { range, error, area, cost: Math.abs(error) + 0.12 * Math.min(6, range) };
+    })
+    // A near beacon should occupy more than a few bright pixels. Never commit to a blind crossing on a speck.
+    .filter(({ range, area }) => range >= 0.45 || area >= 18)
+    .sort((a, b) => a.cost - b.cost);
+  if (!candidates.length) return [0, 1.85, '搜索'];
+  const { error, range, area } = candidates[0];
+  const turn = clamp(params.gain * error, -2.7, 2.7);
+  if (range < 0.35 && Math.abs(error) < (area > 800 ? 0.26 : 0.15))
+    brain.blind = range + Optics.offset + 0.025;
+  const speed =
+    Math.min(params.speed, Math.max(0.43, range * 1.04)) * clamp(1 - Math.abs(error) * 2.8, 0, 1);
+  return [speed, turn, Math.abs(error) > 0.23 ? '对准' : '追光'];
+}
+const Profiles = {
+  normal: { name: '比赛模拟', values: {} },
+  clean: { name: '理想基准', values: { noise: 0, jitter: 0, loss: 0, glare: 0, distortion: 0, trim: 0 } },
+  slick: { name: '低附着地面', values: { friction: 0.16, tire: 0.38, rolling: 0.018, trim: 4 } },
+  radio: { name: '无线干扰', values: { latency: 120, jitter: 80, loss: 18, glare: 8 } },
+  light: { name: '强光干扰', values: { noise: 27, glare: 28, distortion: -0.065, exposure: 3.5 } },
+  weak: { name: '弱磁吸', values: { magnet: 0.36, headMass: 0.13 } },
+};
+const States = {
+  done: '练习完成',
+  out: '球壳越界',
+  head: '头部脱落风险',
+  timeout: '练习超时',
+  tip: '内架失稳',
+  link: '串口中断',
+  codeError: '代码异常',
+};
+const Columns = [
+  't_s',
+  'x_m',
+  'y_m',
+  'yaw_rad',
+  'speed_m_s',
+  'left_m_s',
+  'right_m_s',
+  'head_yaw_rad',
+  'pitch_offset_rad',
+  'lift_m',
+  'count',
+  'active',
+  'state',
+  'shell_vx',
+  'shell_vy',
+  'vx',
+  'vy',
+  'cart_pitch_rad',
+  'cart_roll_rad',
+  'ground_slip_m_s',
+  'tire_slip_m_s',
+  'magnet_load_ratio',
+  'voltage_V',
+  'current_A',
+  'energy_J',
+  'age_ms',
+  'dropped',
+  'misses',
+  'command_m_s',
+  'command_rad_s',
+  ...sensors.columns,
+];
+function randomStream(seed) {
+  let x = seed >>> 0;
+  return () => {
+    x = (Math.imul(1664525, x) + 1013904223) >>> 0;
+    return x / 4294967296;
+  };
+}
+class Simulation {
+  constructor(layout = 0, sequence = 0, params = {}, controller = 'js', options = {}) {
+    this.rig = options.rig;
+    this.program = options.program;
+    this.source = options.source;
+    this.layout = layout;
+    this.sequence = sequence;
+    this.lamps = Field.layouts[layout];
+    const p = (this.config = { ...Model, ...params });
+    if (
+      !this.lamps ||
+      !Field.sequences[sequence] ||
+      p.radius <= 0.003 + p.track / 2 ||
+      p.wheel <= 0 ||
+      p.cpr < 1 ||
+      p.pwmBits < 1 ||
+      p.pwmBits > 16
+    )
+      throw new RangeError('无效的布场、机械或传感器参数');
+    if (p.mass <= p.shellMass + p.headMass + 0.05 || p.dt !== 0.005 || p.threshold < 1 || p.threshold > 255)
+      throw new RangeError('无效的质量、时间步长或图像阈值');
+    this.pairs = Field.sequences[sequence].split(' ');
+    this.group = 0;
+    this.active = this.pairs[0].split('').map(Number);
+    this.x = Field.start.cx + p.offset * 0.001;
+    this.y = Field.start.y + Field.start.depth / 2;
+    this.yaw = this.headYaw = (p.heading * Math.PI) / 180;
+    this.tilt = this.tiltRate = this.lift = 0;
+    this.wheelAngles = [0, 0];
+    this.v = this.omega = this.left = this.right = this.distance = this.time = this.tick = 0;
+    this.count = this.dropped = this.frames = this.misses = this.commandV = this.commandW = 0;
+    this.done = this.out = false;
+    this.terminal = '';
+    this.phase = '就绪';
+    this.nextGroup = null;
+    this.controllers = [];
+    this.setController(controller);
+    this.queue = [];
+    this.received = [];
+    this.events = [];
+    this.trace = [];
+    this.inputs = [];
+    this.hasDirectPWM = false;
+    this.raw = [];
+    this.lastFrame = -1;
+    this.age = null;
+    this.near = new Set();
+    this.dwell = new Uint16Array(8);
+    this.random = randomStream(p.seed);
+    this.radio = randomStream(p.seed ^ 0x5a827999);
+    this.pixels = new Uint8Array(Optics.width * Optics.height);
+    this.scratch = new Uint8Array(this.pixels.length);
+    const rnd = randomStream(p.seed + 37);
+    this.background = Uint8Array.from({ length: 2 * this.pixels.length }, () =>
+      clamp(26 + (rnd() + rnd() - 1) * p.noise * 2, 0, 255),
+    );
+    dynamics.init(this);
+    this.capture();
+    this.record();
+  }
+  setController(id) {
+    if (!['js', 'c', 'manual', 'hil', 'code'].includes(id)) throw new RangeError('未知控制器');
+    if (this.controller === id || this.terminal) return;
+    if (id === 'code' && !this.program) throw Error('请先在代码台应用程序');
+    const fn = id === 'c' ? newTracker() : null;
+    this.controller = id;
+    this.tracker = fn;
+    this.brain = { blind: 0 };
+    if (this.controllers.at(-1)?.time === this.time) this.controllers.pop();
+    this.controllers.push({ time: this.time, id });
+  }
+  capture() {
+    expose(this, this.pixels);
+    this.scratch.set(this.pixels);
+    this.spots = detect(this.scratch, this.config.threshold);
+    this.frames++;
+    const p = this.config;
+    if (this.radio() * 100 < p.loss) {
+      this.dropped++;
+      return;
+    }
+    const delay = Math.max(0, p.latency + (this.radio() * 2 - 1) * p.jitter);
+    const packet = { at: this.time + delay * 0.001, t: this.time, spots: this.spots };
+    let i = this.queue.length;
+    while (i && this.queue[i - 1].at > packet.at) i--;
+    this.queue.splice(i, 0, packet);
+  }
+  record() {
+    this.trace.push([
+      this.time,
+      this.x,
+      this.y,
+      this.yaw,
+      this.v,
+      this.left,
+      this.right,
+      this.headYaw,
+      this.tilt,
+      this.lift,
+      this.count,
+      this.active.join(''),
+      this.phase,
+      this.ux,
+      this.uy,
+      this.vx,
+      this.vy,
+      this.pitch,
+      this.roll,
+      this.slip,
+      this.tireSlip,
+      this.headLoad,
+      this.voltage,
+      this.current,
+      this.energy,
+      this.age,
+      this.dropped,
+      this.misses,
+      this.commandV,
+      this.commandW,
+      ...sensors.read(this),
+    ]);
+  }
+  finish(reason) {
+    this.terminal = reason;
+    this.done = reason === 'done';
+    this.out = reason === 'out';
+    this.phase = States[reason];
+    this.events.push({ time: this.time, type: reason, x: this.x, y: this.y, count: this.count });
+  }
+  activateNext() {
+    this.active = this.pairs[++this.group].split('').map(Number);
+    this.nextGroup = null;
+    this.events.push({ time: this.time, type: 'on', group: this.group + 1, ids: this.active.slice() });
+  }
+  referee() {
+    const p = this.config;
+    if (this.detached) return this.finish('head');
+    if (Math.max(Math.abs(this.pitch), Math.abs(this.roll)) > 1.15) return this.finish('tip');
+    if (Math.min(this.x, this.y, Field.width - this.x, Field.depth - this.y) < p.radius)
+      return this.finish('out');
+    if (this.nextGroup !== null && this.time + 1e-9 >= this.nextGroup) {
+      this.activateNext();
+    }
+    for (const id of this.active.slice()) {
+      const lamp = this.lamps[id - 1],
+        dx = this.x - lamp[0],
+        dy = this.y - lamp[1],
+        d2 = dx * dx + dy * dy;
+      if (d2 < 0.2 ** 2) this.near.add(id);
+      if (d2 > 0.24 ** 2 && this.near.delete(id)) {
+        this.misses++;
+        this.events.push({
+          time: this.time,
+          type: 'miss',
+          group: this.group + 1,
+          id,
+          x: this.x,
+          y: this.y,
+        });
+      }
+      if (
+        !triggered(this.x, this.y, p.radius + this.lift, p.radius, lamp, p.sensorMM / 1000, this.rig?.holes)
+      ) {
+        this.dwell[id] = 0;
+        continue;
+      }
+      if (++this.dwell[id] * p.dt * 1000 < p.dwell) continue;
+      this.dwell[id] = 0;
+      this.near.delete(id);
+      this.count++;
+      this.active = this.active.filter((n) => n !== id);
+      this.events.push({ time: this.time, type: 'hit', group: this.group + 1, id, x: this.x, y: this.y });
+    }
+    if (!this.active.length && this.nextGroup === null) {
+      if (this.group + 1 === this.pairs.length) return this.finish('done');
+      if (p.switchMs === 0) this.activateNext();
+      else this.nextGroup = this.time + p.switchMs / 1000;
+    }
+    if (this.time + 1e-9 >= p.timeout) this.finish('timeout');
+  }
+  receive() {
+    while (this.queue.length && this.queue[0].at <= this.time + 1e-9) {
+      const packet = this.queue.shift();
+      if (packet.t > this.lastFrame) {
+        this.received = packet.spots;
+        this.lastFrame = packet.t;
+      }
+    }
+    this.age = this.lastFrame < 0 ? null : Math.round((this.time - this.lastFrame) * 1000);
+    return this.age === null || this.age > Math.max(200, this.config.latency + 100);
+  }
+  observe() {
+    const stale = this.receive(),
+      b = this.board,
+      p = this.config;
+    return {
+      tick: this.tick,
+      age: stale ? -1 : this.age,
+      travel: b.travel,
+      speed: p.speed,
+      gain: p.gain,
+      enc: [b.left.ticks, b.right.ticks],
+      imu: [b.gz, b.gp, b.gr, b.af, b.ar, b.au],
+      spots: stale ? [] : this.received.slice(0, 16).map(({ u, v, area }) => ({ u, v, area })),
+    };
+  }
+  step(manual = null, external = null) {
+    if (this.terminal) return;
+    const p = this.config,
+      dt = p.dt,
+      stale = this.receive();
+    if (this.controller === 'hil') {
+      if (
+        !external ||
+        !Number.isFinite(external[0]) ||
+        !Number.isFinite(external[1]) ||
+        Math.abs(external[0]) > p.speed + 1e-6 ||
+        Math.abs(external[1]) > 3
+      )
+        throw new Error('无效的外部控制指令');
+      manual = null;
+    }
+    const travel = this.board.travel;
+    if (!manual && this.controller === 'manual') manual = [0, 0];
+    this.pwmOverride = null;
+    let custom;
+    if (this.controller === 'code') {
+      try {
+        custom = this.program(this, stale ? [0, 0] : navigate(this.received, this.brain, p, travel), stale);
+      } catch (e) {
+        this.codeError = e.message;
+        this.board.left.pwm = this.board.right.pwm = 0;
+        this.commandV = this.commandW = 0;
+        this.finish('codeError');
+        if (this.trace.at(-1)?.[0] === this.time) this.trace.pop();
+        this.record();
+        return;
+      }
+    }
+    const [speed, turn, phase] = custom
+      ? custom
+      : manual
+        ? [manual[0] * p.speed, manual[1] * 2.5, '手动']
+        : stale
+          ? [0, 0, '等待图像']
+          : this.controller === 'hil'
+            ? [external[0], external[1], '串口控制']
+            : this.tracker
+              ? this.tracker(this.received, p, travel)
+              : navigate(this.received, this.brain, p, travel);
+    this.commandV = speed;
+    this.commandW = turn;
+    this.phase = phase;
+    this.hasDirectPWM ||= !!this.pwmOverride;
+    this.inputs.push(this.sampleInput(speed, turn, this.pwmOverride));
+    const raw = sensors.read(this);
+    dynamics.advance(this, speed, turn, Field);
+    raw[13] = this.board.left.pwm;
+    raw[14] = this.board.right.pwm;
+    this.raw.push(raw);
+    this.time = ++this.tick * dt;
+    this.referee();
+    if (this.tick % 8 === 0) this.capture();
+    if (this.tick % 10 === 0 || this.terminal) this.record();
+  }
+  // Unlike the 20 Hz dashboard, a row is the state BEFORE this command is applied.
+  sampleInput(v, w, pwm = null) {
+    return [
+      this.time,
+      v,
+      w,
+      this.v,
+      this.yaw,
+      this.voltage,
+      this.current,
+      this.x,
+      this.y,
+      +!!pwm,
+      ...(pwm || [0, 0]),
+    ];
+  }
+  replayRows() {
+    const rows = [
+      [
+        't_s',
+        'command_m_s',
+        'command_rad_s',
+        'speed_m_s',
+        'yaw_rad',
+        'voltage_V',
+        'current_A',
+        'x_m',
+        'y_m',
+        'direct_pwm',
+        'duty_l',
+        'duty_r',
+      ],
+      ...this.inputs,
+      this.sampleInput(0, 0),
+    ];
+    return this.hasDirectPWM ? rows : rows.map((row) => row.slice(0, 9));
+  }
+  sensorRows() {
+    return [
+      ['t_s', 'command_m_s', 'command_rad_s', ...sensors.columns],
+      ...this.raw.map((r, i) => [this.inputs[i][0], this.inputs[i][1], this.inputs[i][2], ...r]),
+    ];
+  }
+  summary() {
+    return {
+      result: this.terminal || 'incomplete',
+      elapsed_s: this.time,
+      hits: this.count,
+      misses: this.misses,
+      peakSlip: this.peakSlip,
+      slipSeconds: this.groundSlipTime,
+      peakLoad: this.peakLoad,
+      peakCurrent: this.peakCurrent,
+      energyWh: this.energy / 3600,
+      dropped: this.dropped,
+      frames: this.frames,
+      distance: this.distance,
+      yawErrorDeg: sensors.read(this)[18],
+      airtime_s: this.airtime,
+    };
+  }
+  export() {
+    return {
+      format: 'beacon-practice/3',
+      controllers: this.controllers,
+      rig: this.rig,
+      code: this.controllers.some((c) => c.id === 'code') ? this.source : undefined,
+      codeError: this.codeError,
+      layout: this.layout + 1,
+      sequence: this.sequence + 1,
+      points_m: this.lamps,
+      pairs: this.pairs,
+      config: this.config,
+      optics: {
+        ...Optics,
+        focal: this.config.focalPx,
+        pitch: this.config.cameraPitch,
+        offset: this.rig?.eye[1] ?? Optics.offset,
+        heightAGL: 2 * this.config.radius + (this.rig?.eye[2] ?? 0.025),
+      },
+      elapsed_s: this.time,
+      completed: this.done,
+      out: this.out,
+      summary: this.summary(),
+      events: this.events,
+      columns: Columns,
+      samples: this.trace,
+    };
+  }
+}
+if (typeof module !== 'undefined')
+  module.exports = { Field, Model, Optics, Simulation, triggered, detect, dome, Profiles, States, Columns };

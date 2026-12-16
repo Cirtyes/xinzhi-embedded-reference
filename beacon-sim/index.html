@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101822" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23142a40' cx='20' cy='20' r='20'/%3E%3Ccircle stroke='%2358e5bf' stroke-width='3' fill='none' cx='20' cy='20' r='13'/%3E%3Ccircle cx='12' cy='11' r='4' fill='white'/%3E%3C/svg%3E"
+    />
+    <title>V4 · 珠走玉盘 · 光电信标仿真台</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+      <defs>
+        <symbol id="play" viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" fill="currentColor" /></symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" />
+        </symbol>
+        <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.7 7" /></symbol>
+        <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></symbol>
+        <symbol id="settings" viewBox="0 0 24 24">
+          <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+          <circle cx="9" cy="7" r="2.3" />
+          <circle cx="15" cy="17" r="2.3" />
+        </symbol>
+        <symbol id="cam" viewBox="0 0 24 24">
+          <rect x="2" y="5" width="14" height="14" rx="3" />
+          <path d="M16 10l6-4v12l-6-4" />
+        </symbol>
+        <symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></symbol>
+        <symbol id="clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="13" r="8" />
+          <path d="M12 8v5l3 2M9 2h6M18 7l2-2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" class="logo">
+          <circle cx="20" cy="20" r="13" />
+          <ellipse cx="20" cy="20" rx="19" ry="6.6" transform="rotate(-35 20 20)" />
+          <circle cx="28" cy="9" r="4" fill="currentColor" />
+        </svg>
+        <h1>珠走玉盘</h1>
+        <span class="divider"></span><span class="subtitle">光电信标仿真台</span
+        ><span class="badge">V4 · 未标定</span>
+      </div>
+      <div class="row">
+        <button class="entry" id="buildBtn">装配台</button
+        ><button class="entry" id="pilotBtn">&lt;/&gt; 代码台</button><button id="studioBtn">工程台</button
+        ><button id="review">赛后分析</button
+        ><button id="tune">
+          <svg><use href="#settings" /></svg>仿真参数</button
+        ><button id="save">
+          <svg><use href="#export" /></svg>导出记录
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="workspace">
+        <div class="stage" id="stage">
+          <div id="viewport"></div>
+          <div id="markers"></div>
+          <div class="toolbar">
+            <div class="seg" id="views">
+              <button data-view="orbit" class="selected">全场</button><button data-view="top">俯视</button
+              ><button data-view="follow">跟车</button><button data-view="body">车模</button>
+            </div>
+            <div class="row">
+              <button id="liveBtn" aria-pressed="false">示波器</button
+              ><button id="fitView" title="恢复默认视角" aria-label="恢复默认视角">
+                <svg><use href="#fit" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="scope" hidden>
+            <div class="title"><b>驱动与惯导</b><span>200 Hz</span></div>
+            <canvas id="livePlot" width="460" height="132"></canvas>
+            <div id="livePairs"></div>
+          </div>
+          <div id="hint">拖动旋转 · 滚轮缩放</div>
+          <div class="legend">
+            <span><i></i>亮灯</span><span><i></i>待机</span
+            ><label><input id="trail" type="checkbox" checked />行驶轨迹</label>
+          </div>
+          <div id="result" hidden></div>
+          <div id="countdown" hidden></div>
+        </div>
+        <div class="readings">
+          <div><label>地面滑移</label><b id="slip">0.00</b> m/s</div>
+          <div><label>磁吸负荷</label><b id="load">0</b> %</div>
+          <div><label>供电电压</label><b id="volt">11.4</b> V</div>
+          <div><label>母线电流</label><b id="amps">0</b> A</div>
+          <div><label>累计丢包</label><b id="lost">0</b> 帧</div>
+          <div><label>漏灯次数</label><b id="miss">0</b> 次</div>
+        </div>
+        <div class="transport">
+          <div class="row">
+            <button class="primary" id="run">
+              <svg><use href="#play" /></svg><span>开始仿真</span></button
+            ><button id="resetBtn" title="复位 (R)" aria-label="复位">
+              <svg><use href="#reset" /></svg></button
+            ><select id="rate" aria-label="仿真倍率">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <div class="time">
+            <svg><use href="#clock" /></svg><b id="timer">00:00.00</b>
+          </div>
+          <div class="seg" id="modes">
+            <button data-mode="hil" hidden>串口</button>
+            <button class="selected" data-mode="js" title="JavaScript 追光">自动追光</button
+            ><button data-mode="c" title="运行 tracker.c 编译的 WebAssembly">C 算法</button
+            ><button data-mode="code" hidden>自编</button><button data-mode="manual">手动</button>
+          </div>
+        </div>
+        <div id="manual" hidden>
+          <span>按住方向键或 W A S D 操控</span>
+          <div class="row">
+            <button data-key="a">←</button><button data-key="w">↑</button><button data-key="s">↓</button
+            ><button data-key="d">→</button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <section class="setup">
+          <div class="title">
+            <h2>场地设置</h2>
+            <span class="muted">第 21 届 · 飞跃雷区</span>
+          </div>
+          <div class="inputs">
+            <select id="layout" aria-label="场地方案">
+              <option value="0">方案一</option>
+              <option value="1">方案二</option></select
+            ><select id="sequence" aria-label="灯序"></select>
+          </div>
+          <div class="inputs">
+            <select id="profile" aria-label="环境工况"></select
+            ><button id="draw" title="随机布场、同赛段灯序、随机种子，倒计时 3 秒后发车">抽签发车</button>
+          </div>
+          <div class="title">
+            <span>灭灯进度</span><strong><b id="hits">0</b> / <span id="total">14</span></strong>
+          </div>
+          <div id="pairs"></div>
+          <div class="title muted"><span id="group"></span><span id="active"></span></div>
+        </section>
+        <section>
+          <div class="title">
+            <h2>
+              <svg><use href="#cam" /></svg>头部相机
+            </h2>
+            <span class="muted">320 × 180 · 25 Hz</span>
+          </div>
+          <div id="feed">
+            <canvas id="camera" width="320" height="180"></canvas><span id="spotcount"></span>
+          </div>
+        </section>
+        <section class="telemetry">
+          <div class="title">
+            <h2>车模状态</h2>
+            <span id="state">就绪</span>
+          </div>
+          <div class="metrics">
+            <div>行驶速度 <small>m/s</small><b id="speed">0.00</b></div>
+            <div>行驶距离 <small>m</small><b id="dist">0.00</b></div>
+            <div>航向角 <small>°</small><b id="yaw">0.0</b></div>
+            <div>头部偏转 <small>°</small><b id="angle">0.0</b></div>
+          </div>
+          <div class="position"><span id="xy"></span><span id="link"></span></div>
+        </section>
+      </aside>
+    </main>
+    <dialog id="params">
+      <form method="dialog">
+        <div class="title">
+          <h2>仿真参数</h2>
+          <button aria-label="关闭" value="close">×</button>
+        </div>
+        <p>数值为工程估计，不是官方限值。切换工况会重置参数。有效触发距离已包含球壳反射率的等效影响。</p>
+        <div id="sliders"></div>
+        <p>
+          默认球壳直径 240 mm、头部直径 100 mm。改变车体和相机参数不会自动重标定追光算法。磁吸负荷连续超限约
+          12 ms 视作脱落风险，终止练习。导入参数只读取已支持的数值，不执行脚本。
+        </p>
+        <div class="row">
+          <button type="button" id="importBtn">导入参数</button
+          ><input type="file" id="importFile" accept=".json" hidden /><button
+            value="defaults"
+            type="button"
+            id="defaults"
+          >
+            默认参数</button
+          ><button value="apply" class="primary">应用并复位</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="report">
+      <form method="dialog">
+        <div class="title">
+          <h2>赛后分析</h2>
+          <button aria-label="关闭">×</button>
+        </div>
+      </form>
+      <div class="muted" id="reportName"></div>
+      <div class="reportStats" id="stats"></div>
+      <div class="title">
+        <h2>全程曲线</h2>
+        <select id="signal" aria-label="分析信号">
+          <option value="speed">速度与指令 · m/s</option>
+          <option value="slip">地面与内轮滑移 · m/s</option>
+          <option value="load">磁吸负荷与限值 · %</option>
+          <option value="power">电池电流 · A</option>
+          <option value="pwm">双轮 PWM · 占空比</option>
+          <option value="enc">编码器轮速 · m/s</option>
+          <option value="gyro">陀螺与真值 · °/s</option>
+          <option value="pitch">俯仰估计 · °</option>
+          <option value="roll">侧倾估计 · °</option>
+          <option value="drift">航向漂移 · °</option>
+          <option value="odom">里程计与纵速 · m/s</option>
+          <option value="age">图像时延 · ms</option>
+        </select>
+      </div>
+      <div id="graph"><canvas id="plot" width="1024" height="240"></canvas><span id="needle"></span></div>
+      <div class="title muted"><span id="series"></span><span>竖线：灭灯 / 漏灯</span></div>
+      <div id="replayControls">
+        <button id="replayBtn">回放</button
+        ><input id="timeline" type="range" min="0" max="0" value="0" aria-label="回放进度" /><output
+          id="replayTime"
+        ></output>
+      </div>
+      <div id="reviewGrid">
+        <canvas id="map" width="420" height="384"></canvas>
+        <div>
+          <div id="cursorInfo"></div>
+          <div id="events"></div>
+        </div>
+      </div>
+      <div class="title reportActions">
+        <span class="muted">练习记录 · 非官方成绩</span>
+        <div class="row">
+          <button id="imuExport">传感器 CSV · 200 Hz</button
+          ><button id="commands" title="含每个控制周期的指令与施加前状态，供 calibrate.js 回放">
+            控制回放 CSV · 200 Hz</button
+          ><button id="csv">遥测 CSV · 20 Hz</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="studio">
+      <div class="title">
+        <h2>工程台</h2>
+        <button id="closeStudio" aria-label="关闭">×</button>
+      </div>
+      <div class="seg" id="tabs">
+        <button data-tab="batch" class="selected">批量试车</button
+        ><button data-tab="fitPanel">数据标定</button><button data-tab="portPanel">主控联调</button>
+      </div>
+      <section id="batch">
+        <div class="title">
+          <h2>同场对比</h2>
+          <span id="experiment" class="muted"></span>
+        </div>
+        <p>使用当前参数和随机种子，从相同起点独立发车。运行不会覆盖主场记录。</p>
+        <div class="tools">
+          <select id="plan">
+            <option value="duel">JS / C · 当前灯序 · 2 场</option>
+            <option value="cup">JS / C · 全部灯序 · 24 场</option>
+            <option value="customCup">自动 / 已应用代码 · 全灯序 · 24 场</option>
+            <option value="tune">C · 速度 × 转向 · 9 组 + 复测</option></select
+          ><button id="batchRun" class="primary">一键试车</button
+          ><button id="batchCsv" disabled>导出表格</button>
+        </div>
+        <progress id="progress" max="1" value="0"></progress>
+        <div id="batchTip" role="status">
+          自动试参按完赛数优先，再比较漏灯、均时。另用独立种子复测入选方案。
+        </div>
+        <div id="runs"></div>
+        <div class="tools">
+          <button id="loadBest" disabled>应用候选并复位</button><span id="choice" class="muted"></span>
+        </div>
+      </section>
+      <section id="fitPanel" hidden>
+        <h2>实车输入回放</h2>
+        <p>
+          以当前布场和参数为基准。可上传实车 CSV，或本轮「控制回放 CSV」验证软件一致性。至少 3
+          行，时间从零开始，间隔为 5 ms 的整数倍。所需列见使用说明。
+        </p>
+        <input id="realFile" type="file" accept=".csv" />
+        <p>选择待拟合参数（不选则仅计算误差）</p>
+        <div class="tools" id="fitKeys">
+          <label><input type="checkbox" value="batteryR" />电源内阻</label
+          ><label><input type="checkbox" value="rolling" />滚阻</label
+          ><label><input type="checkbox" value="trim" />右轮偏差</label
+          ><label><input type="checkbox" value="friction" />附着系数</label
+          ><label><input type="checkbox" value="ke" />反电势</label>
+        </div>
+        <div class="tools">
+          <button id="fitRun" class="primary">计算误差</button
+          ><button id="fitSave" disabled>保存参数 JSON</button>
+        </div>
+        <pre id="fitInfo">拟合后请另用一份实车数据验证。所有运算均在本机完成。</pre>
+      </section>
+      <section id="portPanel" hidden>
+        <h2>串口硬件在环 · 实验功能</h2>
+        <p>
+          主控执行追光算法，电脑模拟相机、无线链路、惯导、编码器与双轮驱动。每收到一条有效速度指令推进 5
+          ms，实际速度取决于串口，不保证实时。
+        </p>
+        <p>
+          仅选择运行配套 controller/hil.c 的测试板，断开实车电机供电。921600 baud ·
+          8N1。连接后复位本轮；超时 500 ms 终止试车。切换回其他模式自动断开。
+        </p>
+        <div class="tools">
+          <button id="connect" class="primary">连接并复位</button
+          ><button id="disconnect" disabled>断开</button><button id="checkPort">软件回环自检</button>
+        </div>
+        <pre id="portStatus">未连接 · 未经实体板验证</pre>
+      </section>
+    </dialog>
+    <script src="vendor/three.min.js"></script>
+    <script src="controller/tracker-bytes.js"></script>
+    <script src="controller/bridge.js"></script>
+    <script src="board.js"></script>
+    <script src="plant.js"></script>
+    <script src="engine.js"></script>
+    <script src="vendor/acorn.min.js"></script>
+    <script src="pilot.js"></script>
+    <script src="parts.js"></script>
+    <script src="settings.js"></script>
+    <script src="vendor/stl.js"></script>
+    <script src="meshdata.js"></script>
+    <script src="machine.js"></script>
+    <script src="display.js"></script>
+    <script src="scene.js"></script>
+    <script src="fit.js"></script>
+    <script src="hil.js"></script>
+    <script src="app.js"></script>
+    <script src="studio.js"></script>
+    <script src="editor.js"></script>
+    <script src="workshop.js"></script>
+  </body>
+</html>

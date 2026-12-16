@@ -1,0 +1,99 @@
+// Shared ranges for the sliders, assembly validation and repeatable offline trials.
+'use strict';
+const BuildSettings = (() => {
+  const groups = [
+    [
+      '运行与发车',
+      [
+        ['speed', '目标速度', 0.3, 2, 0.05, ' m/s'],
+        ['gain', '转向增益', 1, 9, 0.1, ''],
+        ['offset', '起点横移', -270, 270, 5, ' mm'],
+        ['heading', '起始航向', -90, 90, 1, '°'],
+        ['timeout', '练习时限', 30, 300, 5, ' s'],
+        ['seed', '随机种子', 1, 9999, 1, ''],
+      ],
+    ],
+    [
+      '球壳与内架',
+      [
+        ['radius', '球壳半径', 0.1, 0.125, 0.001, ' m'],
+        ['headRadius', '头部半径', 0.035, 0.06, 0.001, ' m'],
+        ['wheel', '内轮半径', 0.022, 0.038, 0.001, ' m'],
+        ['track', '内轮轮距', 0.08, 0.12, 0.001, ' m'],
+        ['mass', '整车质量', 0.9, 2.6, 0.01, ' kg'],
+        ['shellMass', '球壳质量', 0.15, 0.5, 0.01, ' kg'],
+        ['cg', '内架重心下偏', 0.02, 0.08, 0.001, ' m'],
+        ['headMass', '头部质量', 0.03, 0.18, 0.005, ' kg'],
+        ['magnet', '磁吸抗剪上限', 0.15, 4, 0.01, ' N'],
+        ['tire', '内轮摩擦系数', 0.05, 1.2, 0.01, ''],
+        ['friction', '地面摩擦系数', 0.05, 1, 0.01, ''],
+        ['rolling', '滚阻系数', 0.003, 0.05, 0.001, ''],
+      ],
+    ],
+    [
+      '驱动与电源',
+      [
+        ['voltage', '电池开路电压', 7, 13, 0.1, ' V'],
+        ['batteryR', '电源内阻', 0.02, 0.5, 0.01, ' Ω'],
+        ['ampLimit', '单电机电流上限', 0.4, 5, 0.1, ' A'],
+        ['trim', '右轮驱动偏差', -12, 12, 0.5, ' %'],
+        ['ke', '输出轴反电势常数', 0.05, 0.25, 0.005, ' V·s/rad'],
+        ['resistance', '电机电阻', 0.5, 5, 0.05, ' Ω'],
+      ],
+    ],
+    [
+      '编码器、惯导与轮速环',
+      [
+        ['cpr', '每圈编码计数', 128, 8192, 128, ''],
+        ['gyroBias', '航向陀螺零偏', -4, 4, 0.05, ' °/s'],
+        ['gyroNoise', '陀螺噪声', 0, 5, 0.05, ' °/s'],
+        ['accNoise', '加速度噪声', 0, 1, 0.01, ' m/s²'],
+        ['kp', '轮速 Kp', 0, 16, 0.1, ''],
+        ['ki', '轮速 Ki', 0, 80, 1, ''],
+        ['kd', '微分阻尼 Kd', 0, 0.02, 0.001, ''],
+        ['yawK', '角速度反馈', 0, 1, 0.01, ''],
+        ['pwmBits', 'PWM 分辨率', 6, 14, 1, ' bit'],
+        ['deadband', '驱动死区', 0, 10, 0.5, ' %'],
+      ],
+    ],
+    [
+      '相机与无线链路',
+      [
+        ['cameraPitch', '镜头俯角', 0.18, 0.55, 0.005, ' rad'],
+        ['focalPx', '等效焦距', 85, 170, 1, ' px'],
+        ['noise', '图像噪声', 0, 35, 1, ''],
+        ['glare', '干扰光斑概率', 0, 100, 1, ' %'],
+        ['exposure', '曝光时间', 1, 16, 0.5, ' ms'],
+        ['threshold', '灰度阈值', 100, 250, 1, ''],
+        ['distortion', '径向畸变 k1', -0.09, 0.09, 0.005, ''],
+        ['latency', '无线延迟', 0, 240, 5, ' ms'],
+        ['jitter', '延迟抖动 ±', 0, 120, 1, ' ms'],
+        ['loss', '丢包率', 0, 100, 1, ' %'],
+      ],
+    ],
+    [
+      '信标与判定',
+      [
+        ['sensorMM', '有效触发距离', 5, 80, 1, ' mm'],
+        ['dwell', '连续触发时间', 5, 300, 5, ' ms'],
+        ['switchMs', '换组间隔', 0, 800, 10, ' ms'],
+      ],
+    ],
+  ];
+
+  const settings = groups.flatMap((g) => g[1]);
+  function check(parts) {
+    const lib = typeof module === 'undefined' ? Parts : require('./parts');
+    const r = lib.inspect(parts);
+    for (const [k, label, min, max, step] of settings) {
+      const n = r.values[k];
+      if (n === undefined) continue;
+      if (!Number.isFinite(n) || n < min - 1e-8 || n > max + 1e-8)
+        r.issues.push(`${label}超出模型范围 ${min}–${max}`);
+      else r.values[k] = +(min + Math.round((n - min) / step) * step).toFixed(6);
+    }
+    return r;
+  }
+  return { groups, settings, check };
+})();
+if (typeof module !== 'undefined') module.exports = BuildSettings;
