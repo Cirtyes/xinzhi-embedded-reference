@@ -23,7 +23,7 @@ test('three upward sensors: centre hit, near miss, excessive height', () => {
   assert.ok(!triggered(0, 0, r + 0.1, r, [0, 0]));
 });
 test('group changes only after both hits, no duplicate or unlit hit', () => {
-  const s = new Simulation();
+  const s = new Simulation(0, 0, { single: 0 });
   const visit = (id) => {
     [s.x, s.y] = s.lamps[id - 1];
     for (let i = 0; i < 4; i++) s.step([0, 0]);
@@ -47,7 +47,7 @@ test('image row edges are not neighbours, and single pixels are rejected', () =>
   assert.deepEqual(detect(p), []);
 });
 test('camera link queues only centroid observations and obeys configured latency', () => {
-  const s = new Simulation(0, 0, { latency: 40, jitter: 0, loss: 0 });
+  const s = new Simulation(0, 0, { single: 0, latency: 40, jitter: 0, loss: 0 });
   assert.equal(s.spots.length, 2);
   assert.deepEqual(Object.keys(s.spots[0]).sort(), ['area', 'u', 'v']);
   for (let j = 0; j < 8; j++) s.step();
@@ -68,7 +68,7 @@ for (const controller of ['js', 'c'])
   for (const layout of [0, 1])
     for (let sequence = 0; sequence < 6; sequence++) {
       test(`${controller} layout ${layout + 1} / sequence ${sequence + 1}: full closed loop`, () => {
-        const s = new Simulation(layout, sequence, {}, controller);
+        const s = new Simulation(layout, sequence, { single: 0 }, controller);
         while (!s.terminal && s.time < 150) s.step();
         assert.ok(s.done && !s.out);
         assert.equal(s.count, sequence < 3 ? 14 : 20);
@@ -224,7 +224,7 @@ test('WASM instances have independent encoder-only crossing state', () => {
   assert.equal(a([], Model, 0)[2], '搜索');
 });
 test('manual never silently resumes autonomous motion, changes are logged', () => {
-  const s = new Simulation(0, 0, {}, 'manual');
+  const s = new Simulation(0, 0, { single: 0 }, 'manual');
   for (let i = 0; i < 50; i++) s.step();
   assert.equal(s.distance, 0);
   s.setController('c');
@@ -244,7 +244,7 @@ test('manual never silently resumes autonomous motion, changes are logged', () =
   assert.equal(s.controller, 'js');
 });
 test('zero switch interval lights the next pair on the final hit, without counting it twice', () => {
-  const s = new Simulation(0, 0, { switchMs: 0, dwell: 5 });
+  const s = new Simulation(0, 0, { single: 0, switchMs: 0, dwell: 5 });
   for (const lamp of s.lamps.slice(0, 2)) {
     [s.x, s.y] = lamp;
     s.step([0, 0]);

@@ -37,14 +37,31 @@ function buildScene(host, labels) {
   }
   const floor = texture(1664, 1536, (c) => {
     const g = c.createLinearGradient(0, 0, 1664, 1536);
-    g.addColorStop(0, '#3776bc');
-    g.addColorStop(0.65, '#245caa');
-    g.addColorStop(1, '#215599');
+    g.addColorStop(0, '#204672');
+    g.addColorStop(0.65, '#1d5084');
+    g.addColorStop(1, '#143660');
     c.fillStyle = g;
     c.fillRect(0, 0, 1664, 1536);
+    const detail = randomStream(319);
+    const pixels = c.getImageData(0, 0, 1664, 1536);
+    for (let n = 0; n < pixels.data.length; n += 4) {
+      const v = (detail() - 0.5) * 17;
+      for (let i = 0; i < 3; i++) pixels.data[n + i] += v;
+    }
+    c.putImageData(pixels, 0, 0);
+    for (const [x, y] of [
+      [510, 920],
+      [1190, 535],
+    ]) {
+      const light = c.createRadialGradient(x, y, 0, x, y, 800);
+      light.addColorStop(0, '#9ed8ff2d');
+      light.addColorStop(1, '#9ed8ff00');
+      c.fillStyle = light;
+      c.fillRect(0, 0, 1664, 1536);
+    }
     c.lineWidth = 1.6;
     for (let j = 0; j <= 26; j++) {
-      c.strokeStyle = j % 4 ? '#b0dcff23' : '#c0dfff50';
+      c.strokeStyle = j % 4 ? '#b0dcff0e' : '#c0dfff24';
       c.beginPath();
       c.moveTo(j * 64, 0);
       c.lineTo(j * 64, 1536);
@@ -78,6 +95,32 @@ function buildScene(host, labels) {
   box(scene, [W + 0.045, D + 0.045, 0.115], surface(0x253a58), W / 2, D / 2, -0.062);
   box(scene, [W + 0.04, D + 0.04, 0.012], flat(0x7195bd), W / 2, D / 2, -0.018);
   mesh(scene, new T.PlaneGeometry(W, D), flat(0xffffff, { map: floor }), W / 2, D / 2, 0);
+  // Off-mat scenery is purely visual. Only the measured rectangle enters the referee.
+  const room = group(scene);
+  const wood = texture(512, 512, (c) => {
+    const random = randomStream(49);
+    for (let i = 0; i < 16; i++) {
+      c.fillStyle = `hsl(32,28%,${35 + random() * 8}%)`;
+      c.fillRect(0, i * 32, 512, 31);
+      for (let j = 0; j < 80; j++) {
+        c.fillStyle = '#48321a16';
+        c.fillRect(random() * 512, i * 32 + random() * 31, random() * 90, 1);
+      }
+    }
+  });
+  wood.wrapS = wood.wrapT = T.RepeatWrapping;
+  wood.repeat.set(8, 8);
+  mesh(room, new T.PlaneGeometry(24, 24), surface(0xf4efeb, { map: wood }), W / 2, D / 2, -0.028);
+  const fabric = surface(0x21344a),
+    trim = surface(0x435872);
+  for (const side of [-1, 1])
+    for (const axis of [0, 1]) {
+      const wall = group(room, W / 2, D / 2);
+      wall.rotation.z = (axis * Math.PI) / 2;
+      box(wall, [17, 0.16, 5], fabric, 0, side * 8, 2.46);
+      box(wall, [17, 0.18, 0.12], trim, 0, side * 8, 0.06);
+      for (let j = -7; j <= 7; j++) box(wall, [0.07, 0.22, 5], trim, j, side * 8, 2.46);
+    }
   const glow = texture(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
     g.addColorStop(0, '#fff');
@@ -86,13 +129,21 @@ function buildScene(host, labels) {
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
-  const lampMat = flat(0xdce9ff),
-    litMat = flat(0xff503b),
+  const lampMat = surface(0xbfd2e2, { roughness: 0.35 }),
+    litMat = surface(0xff7651, { emissive: 0xff301a, emissiveIntensity: 0.75 }),
     dark = surface(0x132337),
     metal = surface(0xa4bfd8, { metalness: 0.48 });
   const lamps = Array.from({ length: 7 }, () => {
     const root = group(scene),
       r = lamp.radius;
+    mesh(
+      root,
+      new T.PlaneGeometry(0.41, 0.41),
+      flat(0x061528, { map: glow, transparent: true, opacity: 0.8, depthWrite: false }),
+      0.01,
+      0.008,
+      0.0003,
+    );
     disc(root, r, 0.002, metal, 0, 0, 0.001);
     const cap = mesh(
       root,
@@ -116,7 +167,15 @@ function buildScene(host, labels) {
     const holes = lamp.holes.map(([x, y]) =>
       disc(root, lamp.holeRadius, 0.002, dark, x, y, dome(0.054) + 0.001),
     );
-    return { root, cap, halo, rim, inner, holes };
+    const leds = mesh(
+      root,
+      new T.PlaneGeometry(2 * r, 2 * r),
+      flat(0xffefbf, { transparent: true, depthWrite: false }),
+      0,
+      0,
+      0.0155,
+    );
+    return { root, cap, halo, rim, inner, holes, leds };
   });
   const robot = group(scene),
     shell = group(robot),
@@ -196,7 +255,7 @@ function buildScene(host, labels) {
     dirty = true;
   function select(id) {
     view = id;
-    azimuth = view === 'body' ? 2.5 : 0;
+    azimuth = view === 'body' ? 2.5 : view === 'rail' ? 0.58 : 0;
     pitch = view === 'body' ? 0.28 : 0.88;
     zoom = 1;
     dirty = true;
@@ -212,7 +271,7 @@ function buildScene(host, labels) {
     () => (drag = null),
   );
   el.onpointerdown = (e) => {
-    if (view === 'orbit' || view === 'body') {
+    if (view === 'orbit' || view === 'body' || view === 'rail') {
       drag = e;
       el.setPointerCapture(e.pointerId);
     }
@@ -232,7 +291,7 @@ function buildScene(host, labels) {
     dirty = true;
   };
   new ResizeObserver(() => (dirty = true)).observe(host);
-  let detailed, installed;
+  let detailed, installed, ledMap;
   function paint(s, showTrail) {
     if (w !== host.clientWidth || h !== host.clientHeight) {
       w = host.clientWidth;
@@ -243,7 +302,7 @@ function buildScene(host, labels) {
     if (lastSim !== s) {
       lastSim = s;
       drawn = 0;
-      if (installed !== s.rig) {
+      if (installed !== s.rig || !ledMap) {
         if (detailed) {
           robot.remove(detailed.root);
           Machine.release(detailed.root);
@@ -251,11 +310,29 @@ function buildScene(host, labels) {
         installed = s.rig;
         detailed = installed ? Machine.race(installed) : null;
         if (detailed) robot.add(detailed.root);
-        for (const lamp of lamps)
+        ledMap?.dispose();
+        const leds = (installed?.parts || initialAssembly.rig.parts).filter(
+          (p) => p.group === 'beacon' && p.k === 'led',
+        );
+        ledMap = texture(260, 260, (c) => {
+          for (const p of leds) {
+            const x = 130 + p.pos[0],
+              y = 130 - p.pos[1],
+              r = 5 + Parts.spec(p).gain * 8;
+            const g = c.createRadialGradient(x, y, 1, x, y, r);
+            g.addColorStop(0, '#ffffffe0');
+            g.addColorStop(1, '#ffffff00');
+            c.fillStyle = g;
+            c.fillRect(x - r, y - r, r * 2, r * 2);
+          }
+        });
+        for (const lamp of lamps) {
+          lamp.leds.material.map = ledMap;
           lamp.holes.forEach((hole, i) => {
             const [x, y] = (installed?.holes || Field.lamp.holes)[i];
             hole.position.set(x, y, dome(Math.hypot(x, y)) + 0.001);
           });
+        }
       }
       const p = s.config;
       shell.scale.setScalar(p.radius / r);
@@ -277,7 +354,9 @@ function buildScene(host, labels) {
         );
       }
     }
-    const detail = !!detailed && (view === 'body' || view === 'follow');
+    const rail = view === 'rail';
+    room.visible = rail || view === 'follow';
+    const detail = !!detailed && (view === 'body' || view === 'follow' || rail);
     if (detailed) {
       detailed.root.visible = detail;
       if (detail) detailed.update(s);
@@ -291,13 +370,14 @@ function buildScene(host, labels) {
     shadow.position.set(s.x, s.y, s.lift + 0.003);
     arrow.position.set(s.x + 0.224 * Math.sin(s.yaw), s.y + 0.224 * Math.cos(s.yaw), s.lift + 0.045);
     arrow.rotation.z = -s.yaw;
-    arrow.visible = view !== 'body';
+    arrow.visible = view !== 'body' && !rail;
     for (let i = 0; i < lamps.length; i++) {
       const on = s.active.includes(i + 1),
         l = lamps[i];
       l.root.position.set(...s.lamps[i], 0);
       l.cap.material = on ? litMat : lampMat;
-      l.rim.visible = l.halo.visible = l.inner.visible = on;
+      l.rim.visible = l.inner.visible = on && !rail;
+      l.leds.visible = l.halo.visible = on;
       badges[i].classList.toggle('on', on);
     }
     while (drawn < Math.min(s.trace.length, pathAttr.count)) {
@@ -306,11 +386,21 @@ function buildScene(host, labels) {
     }
     pathGeo.setDrawRange(0, drawn);
     pathAttr.needsUpdate = true;
-    path.visible = showTrail && view !== 'body';
+    path.visible = showTrail && view !== 'body' && !rail;
     const inset = view === 'orbit' && !document.getElementById('scope').hidden && w > 820 ? 235 : 0;
     const aspect = (w - inset) / h,
-      cam = view === 'follow' ? chase : camera;
-    if (view === 'follow') {
+      cam = view === 'follow' || rail ? chase : camera;
+    if (rail) {
+      chase.aspect = aspect;
+      chase.zoom = zoom * 1.55;
+      cam.up.set(0, 0, 1);
+      cam.position.set(
+        W / 2 + 5.8 * Math.sin(azimuth),
+        D / 2 - 5.8 * Math.cos(azimuth),
+        0.55 + pitch * 1.3,
+      );
+      cam.lookAt(s.x, s.y, s.config.radius);
+    } else if (view === 'follow') {
       const sn = Math.sin(s.yaw),
         cs = Math.cos(s.yaw);
       chase.aspect = aspect;
@@ -349,6 +439,7 @@ function buildScene(host, labels) {
       const nearCar = i < 7 && Math.hypot(s.x - s.lamps[i][0], s.y - s.lamps[i][1]) < 0.28;
       el.hidden =
         view === 'body' ||
+        rail ||
         (view === 'follow' && nearCar) ||
         (i > 6 && w < 540) ||
         v.z > 1 ||

@@ -8,7 +8,8 @@ function timestamp(s) {
   const n = Math.round(s * 100);
   return `${pad(Math.floor(n / 6000))}:${pad(Math.floor(n / 100) % 60)}.${pad(n % 100)}`;
 }
-const buildOptions = {};
+const initialAssembly = BuildSettings.check(Parts.preset());
+const buildOptions = { rig: initialAssembly.rig };
 let scene;
 try {
   scene = buildScene($('viewport'), $('markers'));
@@ -51,13 +52,55 @@ function renderFeed(s) {
     ctx.fillText(`${Math.round(u)},${Math.round(v)}`, clamp(u - a, 2, 275), Math.max(12, v - a * 0.65 - 5));
   }
   set('spotcount', `IR  ·  ${s.spots.length} 个光斑${s.terminal ? ' · 末帧' : ''}`);
+  if ($('visionDialog').open) vision(s);
 }
+function vision(s) {
+  const c = $('bigCamera').getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage($('camera'), 0, 0, 960, 540);
+  const age = s.lastFrame < 0 ? null : Math.round(1000 * (s.time - s.lastFrame));
+  const stale = age === null || age > Math.max(200, s.config.latency + 100);
+  c.strokeStyle = '#ffbd74';
+  c.lineWidth = 3;
+  if (!stale)
+    for (const spot of s.received.slice(0, 16)) {
+      const x = spot.u * 3,
+        y = spot.v * 3;
+      c.beginPath();
+      c.moveTo(x - 15, y);
+      c.lineTo(x + 15, y);
+      c.moveTo(x, y - 15);
+      c.lineTo(x, y + 15);
+      c.stroke();
+    }
+  set(
+    'visionReadings',
+    `${timestamp(s.time)} · 曝光 ${s.config.exposure} ms · ${s.config.readoutMs ? `卷帘 ${s.config.readoutMs} ms` : '全局快门'} · ${stale ? '图像未到或已过期' : `收到 ${Math.min(16, s.received.length)} 个光斑 · 帧龄 ${age} ms`} · 丢包 ${s.dropped}/${s.frames}`,
+  );
+  set('visionRun', $('run').querySelector('span').textContent);
+}
+$('feed').onclick = () => {
+  $('visionDialog').showModal();
+  vision(sim);
+};
+$('feed').onkeydown = (e) => {
+  if (['Enter', ' '].includes(e.key)) {
+    e.preventDefault();
+    e.stopPropagation();
+    $('feed').click();
+  }
+};
+$('visionRun').onclick = () => {
+  if (!countdownEnd) toggle();
+  vision(sim);
+};
+$('closeVision').onclick = () => $('visionDialog').close();
 let countdownEnd = 0,
   sim,
   playing = false,
   mode = 'js',
   view = 'orbit',
-  params = { ...Model },
+  params = { ...Model, ...initialAssembly.values },
   dirty = true,
   lastTime = 0,
   debt = 0,
@@ -93,6 +136,14 @@ function reset() {
   if (mode === 'hil') Studio.rearm();
   sim = new Simulation(+$('layout').value, +$('sequence').value, params, mode, buildOptions);
   set('buildBtn', sim.rig ? '装配台 ✓' : '装配台');
+  $('rule').value = String(params.single);
+  for (const [i, option] of Array.from($('sequence').options).entries()) {
+    const label = params.single ? ['短序', '长序'] : ['预赛', '决赛'];
+    option.text = `${label[i < 3 ? 0 : 1]} ${(i % 3) + 1} · ${i < 3 ? 14 : 20} 灯`;
+  }
+  set('frequency', `320 × 180 · ${params.fps} Hz`);
+  $('pairs').classList.toggle('single', !!params.single);
+  $('pairs').style.setProperty('--count', params.single ? sim.pairs.length / 2 : sim.pairs.length);
   debt = 0;
   frameAt = -1;
   running(false);
@@ -101,11 +152,11 @@ function reset() {
     ...sim.pairs.map((v, i) => {
       const el = document.createElement('span');
       el.textContent = v;
-      el.title = `第 ${i + 1} 组：${v[0]} 号和 ${v[1]} 号`;
+      el.title = `第 ${i + 1} 组：${[...v].join('、')} 号`;
       return el;
     }),
   );
-  set('total', sim.pairs.length * 2);
+  set('total', sim.targetCount);
 }
 function toggle() {
   if (mode === 'hil' && !Studio.ready()) return;
@@ -115,6 +166,10 @@ function toggle() {
 $('run').onclick = toggle;
 $('resetBtn').onclick = reset;
 $('layout').onchange = $('sequence').onchange = reset;
+$('rule').onchange = () => {
+  params.single = +$('rule').value;
+  reset();
+};
 $('trail').onchange = () => (dirty = true);
 function choose(which, prop, cb) {
   $(which).onclick = (e) => {
@@ -127,7 +182,14 @@ function choose(which, prop, cb) {
 }
 choose('views', 'view', (next) => {
   scene.select((view = next));
-  set('hint', next === 'top' || next === 'follow' ? '滚轮缩放' : '拖动旋转 · 滚轮缩放');
+  set(
+    'hint',
+    next === 'rail'
+      ? '场边视角 · 拖动换位 · 滚轮缩放'
+      : next === 'top' || next === 'follow'
+        ? '滚轮缩放'
+        : '拖动旋转 · 滚轮缩放',
+  );
 });
 $('fitView').onclick = () => scene.select(view);
 choose('modes', 'mode', (next) => {
@@ -190,7 +252,8 @@ for (const [title, items] of groups) {
     const input = document.createElement('input'),
       out = document.createElement('output');
     Object.assign(input, { id: 'param-' + key, type: 'range', min, max, step });
-    input.oninput = () => (out.textContent = input.value + unit);
+    input.oninput = () =>
+      (out.textContent = key === 'single' ? (+input.value ? '单灯训练' : '双灯练习') : input.value + unit);
     wrap.append(out, input);
     $('sliders').append(wrap);
   }
@@ -208,7 +271,12 @@ $('tune').onclick = () => {
   $('params').returnValue = '';
   $('params').showModal();
 };
-$('defaults').onclick = () => fill(Model);
+$('defaults').onclick = () =>
+  fill({
+    ...Model,
+    ...(buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts).values : {}),
+    single: params.single,
+  });
 $('params').onclose = () => {
   if ($('params').returnValue !== 'apply') return;
   const rig = buildOptions.rig;
@@ -236,6 +304,7 @@ $('importFile').onchange = async (e) => {
     const data = JSON.parse(await file.text());
     const values = data.config || data;
     const next = { ...params };
+    if (data.format === 'beacon-practice/3') next.single = 0;
     let n = 0;
     for (const [key, , min, max, step] of settings)
       if (Object.hasOwn(values, key)) {
@@ -284,8 +353,14 @@ const custom = new Option('自定义参数', 'custom');
 custom.disabled = true;
 $('profile').add(custom);
 $('profile').onchange = () => {
-  buildOptions.rig = undefined;
-  params = { ...Model, ...Profiles[$('profile').value].values };
+  const assembled = buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts) : null;
+  if (assembled) buildOptions.rig = assembled.rig;
+  params = {
+    ...Model,
+    ...assembled?.values,
+    single: params.single,
+    ...Profiles[$('profile').value].values,
+  };
   reset();
 };
 $('draw').onclick = () => {
@@ -305,6 +380,12 @@ $('draw').onclick = () => {
   $('run').disabled = true;
 };
 const signal = {
+  temp: [Columns.indexOf('winding_left_C'), Columns.indexOf('winding_right_C'), '左电机', '右电机'],
+  motorAmps: [Columns.indexOf('winding_left_A'), Columns.indexOf('winding_right_A'), '左电机', '右电机'],
+  drop: [Columns.indexOf('supply_drop_V'), Columns.indexOf('polarization_V'), '总压降', '极化电压'],
+  balance: [Columns.indexOf('right_load_pct'), null, '右轮载荷占比'],
+  echo: [Columns.indexOf('probe_1_ratio'), null, '最强探头', '触发阈值'],
+  hold: [Columns.indexOf('probe_hold_ms'), null, '最长连续触发', '所需时长'],
   speed: [4, 28, '实际纵速', '速度指令'],
   slip: [19, 20, '地面滑移', '内轮滑移'],
   load: [21, -1, '磁吸负荷', '负荷上限'],
@@ -325,10 +406,23 @@ function chart() {
     H = canvas.height;
   const [a, b, one, two] = signal[$('signal').value],
     colors = ['#5be2c2', '#ffbd74'];
-  const rows = sim.trace,
-    values = rows.map((r) => [a === 21 ? r[a] * 100 : r[a], b === -1 ? 100 : r[b]]);
-  const min = Math.min(0, ...values.flat().filter(Number.isFinite)),
-    max = Math.max(0.1, ...values.flat().filter(Number.isFinite));
+  const name = $('signal').value,
+    detailed = ['echo', 'hold', 'motorAmps', 'drop', 'balance'].includes(name);
+  const rows = detailed ? [...sim.raw, sim.trace.at(-1).slice(30)] : sim.trace,
+    values = rows.map((r) => {
+      if (name === 'echo') return [Math.max(r[a - 30], r[a - 29], r[a - 28]), 1];
+      if (name === 'hold') return [r[a - 30], sim.config.dwell];
+      if (detailed) return [r[a - 30], b === null ? null : r[b - 30]];
+      return [a === 21 ? r[a] * 100 : r[a], b === -1 ? 100 : r[b]];
+    });
+  let min = 0,
+    max = 0.1;
+  for (const pair of values)
+    for (const v of pair)
+      if (Number.isFinite(v)) {
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
   const X = (t) => 76 + ((W - 106) * t) / Math.max(sim.time, 0.01),
     Y = (v) => H - 40 - ((H - 64) * (v - min)) / (max - min);
   c.clearRect(0, 0, W, H);
@@ -367,7 +461,7 @@ function chart() {
           start = true;
           return;
         }
-        const x = X(rows[i][0]),
+        const x = X(detailed ? i * sim.config.dt : rows[i][0]),
           y = Y(v[index]);
         if (start) c.moveTo(x, y);
         else c.lineTo(x, y);
@@ -383,7 +477,7 @@ $('review').onclick = () => {
   $('report').showModal();
   set(
     'reportName',
-    `方案${sim.layout + 1} · ${$('sequence').selectedOptions[0].text} · ${$('profile').selectedOptions[0].text} · ${[...new Set(sim.controllers.map((c) => ({ js: 'JS', c: 'C', manual: '手动', hil: '串口', code: '自编' })[c.id]))].join(' / ')} · 种子 ${sim.config.seed} · ${sim.terminal ? sim.phase : '未完赛'}`,
+    `方案${sim.layout + 1} · ${sim.config.single ? '单灯' : '双灯'} · ${$('sequence').selectedOptions[0].text} · ${$('profile').selectedOptions[0].text} · ${[...new Set(sim.controllers.map((c) => ({ js: 'JS', c: 'C', manual: '手动', hil: '串口', code: '自编' })[c.id]))].join(' / ')} · 种子 ${sim.config.seed} · ${sim.terminal ? sim.phase : '未完赛'}`,
   );
   $('stats').replaceChildren();
   for (const [title, val] of [
@@ -395,6 +489,10 @@ $('review').onclick = () => {
     ['耗电量', (sim.energy / 3600).toFixed(3) + ' Wh'],
     ['峰值电流', sim.peakCurrent.toFixed(2) + ' A'],
     ['实际丢包率', ((sim.dropped * 100) / sim.frames).toFixed(1) + '%'],
+    ['最低端电压', sim.minVoltage.toFixed(2) + ' V'],
+    ['估计绕组峰温', sim.peakTemp.toFixed(2) + ' °C'],
+    ['左 / 右限流', sim.motors.map((m) => Math.round(1000 * m.limitTime)).join(' / ') + ' ms'],
+    ['接触灯罩 / 腾空', `${sim.capTime.toFixed(2)} / ${sim.airtime.toFixed(3)} s`],
   ]) {
     const cell = document.createElement('div'),
       b = document.createElement('b');
@@ -414,7 +512,7 @@ $('review').onclick = () => {
       States[e.type] ||
         (e.type === 'on'
           ? `第 ${e.group} 组点亮 · ${e.ids.join('、')} 号`
-          : `第 ${e.group} 组 · ${e.id} 号${e.type === 'hit' ? '熄灭' : '经过未触发'}`),
+          : `第 ${e.group} 组 · ${e.id} 号${e.type === 'hit' ? `熄灭 · 探头 ${e.probe}` : e.peakReturn < 1 ? '漏灯 · 回波不足' : '漏灯 · 保持不足'} · ${e.peakReturn.toFixed(2)}× / ${e.holdMs.toFixed(0)} ms`),
     );
     row.tabIndex = 0;
     row.setAttribute('role', 'button');

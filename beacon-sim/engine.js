@@ -46,6 +46,13 @@ const dynamics = typeof module === 'undefined' ? Plant : require('./plant');
 const sensors = typeof module === 'undefined' ? DriveBoard : require('./board');
 const Model = {
   ...sensors.defaults,
+  ...dynamics.defaults,
+  single: 1,
+  reflectPct: 100,
+  fps: 25,
+  readoutMs: 0,
+  flashHz: 200,
+  dutyPct: 80,
   cameraPitch: 0.34,
   focalPx: 112,
   radius: 0.12,
@@ -98,6 +105,34 @@ function triggered(x, y, z, r, [lx, ly], range = Field.lamp.sensorRange, holes =
     return q >= 0 && z - Math.sqrt(q) - dome(Math.hypot(u, v)) <= reach;
   });
 }
+// Return relative to threshold, averaged over a seven-point circular aperture.
+// The distance softening and cosine response are empirical, not optical ray tracing.
+const aperture = [
+  [0, 0],
+  ...Array.from({ length: 6 }, (_, i) => {
+    const a = (i * Math.PI) / 3,
+      d = Field.lamp.holeRadius * Math.sqrt(7 / 12);
+    return [Math.sin(a) * d, Math.cos(a) * d];
+  }),
+];
+function probeReturn(dx, dy, z, r, reach, reflect, offset) {
+  let total = 0;
+  for (const [u, v] of aperture) {
+    const q = r * r - (dx + u) ** 2 - (dy + v) ** 2;
+    if (q <= 0) continue;
+    const gap = Math.max(0, z - Math.sqrt(q) - offset);
+    total += (q / (r * r)) * ((reach + 0.012) / (gap + 0.012)) ** 2;
+  }
+  return (total * reflect) / aperture.length;
+}
+// Integrate pulsed illumination across the actual shutter window, including partial periods.
+function pulse(end, exposure, hz, duty) {
+  const integral = (x) => {
+    const cycle = Math.floor(x);
+    return cycle * duty + Math.min(duty, x - cycle);
+  };
+  return clamp((integral(end * hz) - integral((end - exposure) * hz)) / (exposure * hz), 0, 1);
+}
 function cameraPose(s) {
   const mount = s.rig?.eye || [0, Optics.offset, 0.025, 0];
   const yaw = s.headYaw,
@@ -136,8 +171,8 @@ function expose(s, pixels) {
   }
   for (const id of s.active) {
     const [x, y] = s.lamps[id - 1],
-      dx = x - p.x,
-      dy = y - p.y,
+      dx = x + (s.rig?.emitter?.[0] ?? 0) - p.x,
+      dy = y + (s.rig?.emitter?.[1] ?? 0) - p.y,
       down = p.z - Field.lamp.height;
     const forward = dx * sn + dy * cs,
       depth = forward * cp + down * sp;
@@ -155,20 +190,25 @@ function expose(s, pixels) {
     const gain = 1 + c.distortion * (u * u + v * v);
     if (Math.abs(u) > 2.05 || Math.abs(v) > 1.8) continue;
     const noise = () => c.noise * (s.random() + s.random() - 1) * 0.17;
-    const blur = Math.abs(s.headRate) * f * c.exposure * 0.001 * (1 + u * u);
-    const cx = w / 2 + f * u * gain + noise(),
+    const velocity = s.headRate * f * (1 + u * u);
+    const blur = Math.abs(velocity) * c.exposure * 0.001;
+    const cx = w / 2 + f * u * gain + noise() + velocity * c.exposure * 0.0005,
       cy = h / 2 + f * v * gain + noise();
     const rad = Math.max(1.7, (0.075 * f) / depth);
     const rx = rad + blur / 2,
       ry = Math.max(1.55, (rad * down) / Math.hypot(down, forward));
-    const intensity = Math.min(
-      255,
-      (288 * (s.rig?.light ?? 1) * Math.min(1, c.exposure / 4)) /
-        (1 + 0.009 * depth * depth + blur * 0.043),
-    );
+    const peak = (288 * (s.rig?.light ?? 1) * c.exposure) / 4 / (1 + 0.009 * depth * depth + blur * 0.043);
+    const on = (t) => {
+      const dt = Math.min(c.exposure / 1000, t - s.activatedAt);
+      return dt > 0 ? (pulse(t, dt, c.flashHz, c.dutyPct / 100) * dt * 1000) / c.exposure : 0;
+    };
+    const globalOn = on(s.time);
     for (let j = Math.max(0, Math.ceil(cy - ry)); j <= Math.min(h - 1, cy + ry); j++) {
-      for (let i = Math.max(0, Math.ceil(cx - rx)); i <= Math.min(w - 1, cx + rx); i++) {
-        if (((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) {
+      const skew = ((1 - j / (h - 1)) * c.readoutMs) / 1000;
+      const center = cx + velocity * skew;
+      const intensity = Math.min(255, peak * (skew ? on(s.time - skew) : globalOn));
+      for (let i = Math.max(0, Math.ceil(center - rx)); i <= Math.min(w - 1, center + rx); i++) {
+        if (((i - center) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) {
           const k = j * w + i;
           pixels[k] = clamp(Math.round(intensity + pixels[k] - 26), 0, 255);
         }
@@ -208,6 +248,18 @@ function navigate(spots, brain, params, travel) {
   // Commit to a short encoder-only run when the beacon will leave the lower image.
   if (brain.blind > 0) {
     brain.blind -= Math.max(0, travel);
+    // A pitch transient can make a distant lamp look near. If the crossing budget
+    // is already running out while a large centred blob is still at the bottom,
+    // permit one bounded encoder extension. Never use the referee or lamp IDs.
+    if (
+      params.single &&
+      !brain.extended &&
+      brain.blind < 0.09 &&
+      spots.some((p) => p.area >= 800 && p.v >= 146 && Math.abs(p.u - Optics.width / 2) < 28)
+    ) {
+      brain.blind = 0.17;
+      brain.extended = true;
+    }
     return [Math.min(params.speed, 0.52), 0, '越灯'];
   }
   const { pitch: a, focal: f, width: w, height: h } = Optics;
@@ -227,14 +279,29 @@ function navigate(spots, brain, params, travel) {
   if (!candidates.length) return [0, 1.85, '搜索'];
   const { error, range, area } = candidates[0];
   const turn = clamp(params.gain * error, -2.7, 2.7);
-  if (range < 0.35 && Math.abs(error) < (area > 800 ? 0.26 : 0.15))
+  if (range < 0.35 && Math.abs(error) < (area > 800 ? 0.26 : 0.15)) {
     brain.blind = range + Optics.offset + 0.025;
+    brain.extended = false;
+  }
   const speed =
     Math.min(params.speed, Math.max(0.43, range * 1.04)) * clamp(1 - Math.abs(error) * 2.8, 0, 1);
   return [speed, turn, Math.abs(error) > 0.23 ? '对准' : '追光'];
 }
 const Profiles = {
   normal: { name: '比赛模拟', values: {} },
+  dimShell: { name: '低回波球壳', values: { reflectPct: 14 } },
+  scan: { name: '卷帘与频闪', values: { readoutMs: 16, flashHz: 137, dutyPct: 55, exposure: 3.5 } },
+  tired: {
+    name: '电池衰减',
+    values: {
+      voltage: 10.5,
+      capacity: 250,
+      batteryR: 0.41,
+      polarizationR: 0.22,
+      recovery: 3,
+      cutoffPct: 85,
+    },
+  },
   clean: { name: '理想基准', values: { noise: 0, jitter: 0, loss: 0, glare: 0, distortion: 0, trim: 0 } },
   slick: { name: '低附着地面', values: { friction: 0.16, tire: 0.38, rolling: 0.018, trim: 4 } },
   radio: { name: '无线干扰', values: { latency: 120, jitter: 80, loss: 18, glare: 8 } },
@@ -242,6 +309,7 @@ const Profiles = {
   weak: { name: '弱磁吸', values: { magnet: 0.36, headMass: 0.13 } },
 };
 const States = {
+  power: '电量耗尽或持续欠压',
   done: '练习完成',
   out: '球壳越界',
   head: '头部脱落风险',
@@ -311,7 +379,24 @@ class Simulation {
       throw new RangeError('无效的布场、机械或传感器参数');
     if (p.mass <= p.shellMass + p.headMass + 0.05 || p.dt !== 0.005 || p.threshold < 1 || p.threshold > 255)
       throw new RangeError('无效的质量、时间步长或图像阈值');
-    this.pairs = Field.sequences[sequence].split(' ');
+    if (
+      ![0, 1].includes(p.single) ||
+      ![
+        p.capacity,
+        p.inductance,
+        p.recovery,
+        p.heatCapacity,
+        p.flashHz,
+        p.fps,
+        p.resistance,
+        p.ampLimit,
+      ].every((n) => Number.isFinite(n) && n > 0)
+    )
+      throw new RangeError('无效的供电、相机或灯序参数');
+    const double = Field.sequences[sequence].split(' ');
+    this.pairs = p.single ? double.join('').split('') : double;
+    this.activatedAt = -1; // initial beacon illuminated before the first sample
+    this.targetCount = double.join('').length;
     this.group = 0;
     this.active = this.pairs[0].split('').map(Number);
     this.x = Field.start.cx + p.offset * 0.001;
@@ -336,8 +421,17 @@ class Simulation {
     this.raw = [];
     this.lastFrame = -1;
     this.age = null;
-    this.near = new Set();
-    this.dwell = new Uint16Array(8);
+    this.dwell = new Uint16Array(8 * 3);
+    this.approach = new Map();
+    this.probe = [0, 0, 0];
+    this.holdMs = 0;
+    this.probeId = 0;
+    this.holes = (this.rig?.holes || Field.lamp.holes).map(([x, y, reach]) => [
+      x,
+      y,
+      reach ?? p.sensorMM / 1000,
+      dome(Math.hypot(x, y)),
+    ]);
     this.random = randomStream(p.seed);
     this.radio = randomStream(p.seed ^ 0x5a827999);
     this.pixels = new Uint8Array(Optics.width * Optics.height);
@@ -420,12 +514,14 @@ class Simulation {
     this.events.push({ time: this.time, type: reason, x: this.x, y: this.y, count: this.count });
   }
   activateNext() {
+    this.activatedAt = this.time;
     this.active = this.pairs[++this.group].split('').map(Number);
     this.nextGroup = null;
     this.events.push({ time: this.time, type: 'on', group: this.group + 1, ids: this.active.slice() });
   }
   referee() {
     const p = this.config;
+    if (this.cutoff) return this.finish('power');
     if (this.detached) return this.finish('head');
     if (Math.max(Math.abs(this.pitch), Math.abs(this.roll)) > 1.15) return this.finish('tip');
     if (Math.min(this.x, this.y, Field.width - this.x, Field.depth - this.y) < p.radius)
@@ -433,35 +529,73 @@ class Simulation {
     if (this.nextGroup !== null && this.time + 1e-9 >= this.nextGroup) {
       this.activateNext();
     }
+    this.probe.fill(0);
+    this.holdMs = 0;
+    this.probeId = 0;
     for (const id of this.active.slice()) {
-      const lamp = this.lamps[id - 1],
-        dx = this.x - lamp[0],
-        dy = this.y - lamp[1],
+      const [x, y] = this.lamps[id - 1],
+        dx = x - this.x,
+        dy = y - this.y,
         d2 = dx * dx + dy * dy;
-      if (d2 < 0.2 ** 2) this.near.add(id);
-      if (d2 > 0.24 ** 2 && this.near.delete(id)) {
-        this.misses++;
-        this.events.push({
-          time: this.time,
-          type: 'miss',
-          group: this.group + 1,
-          id,
-          x: this.x,
-          y: this.y,
-        });
-      }
-      if (
-        !triggered(this.x, this.y, p.radius + this.lift, p.radius, lamp, p.sensorMM / 1000, this.rig?.holes)
-      ) {
-        this.dwell[id] = 0;
+      if (d2 > 0.24 ** 2) {
+        if (this.approach.has(id)) {
+          this.misses++;
+          this.events.push({
+            time: this.time,
+            type: 'miss',
+            group: this.group + 1,
+            id,
+            x: this.x,
+            y: this.y,
+            ...this.approach.get(id),
+          });
+          this.approach.delete(id);
+        }
+        this.dwell.fill(0, id * 3, id * 3 + 3);
         continue;
       }
-      if (++this.dwell[id] * p.dt * 1000 < p.dwell) continue;
-      this.dwell[id] = 0;
-      this.near.delete(id);
+      if (d2 < 0.2 ** 2 && !this.approach.has(id))
+        this.approach.set(id, { peakReturn: 0, holdMs: 0, closestMM: Infinity });
+      const approach = this.approach.get(id);
+      if (!approach) continue;
+      approach.closestMM = Math.min(approach.closestMM, Math.sqrt(d2) * 1000);
+      this.probeId = id;
+      let hit = 0;
+      for (let i = 0; i < 3; i++) {
+        const [u, v, range, offset] = this.holes[i];
+        const signal = probeReturn(
+          dx + u,
+          dy + v,
+          p.radius + this.lift,
+          p.radius,
+          range,
+          p.reflectPct / 100,
+          offset,
+        );
+        this.probe[i] = signal;
+        const k = id * 3 + i;
+        this.dwell[k] = signal >= 1 ? this.dwell[k] + 1 : 0;
+        const held = this.dwell[k] * p.dt * 1000;
+        this.holdMs = Math.max(this.holdMs, held);
+        approach.peakReturn = Math.max(approach.peakReturn, signal);
+        approach.holdMs = Math.max(approach.holdMs, held);
+        if (!hit && held >= p.dwell) hit = i + 1;
+      }
+      if (!hit) continue;
+      this.dwell.fill(0, id * 3, id * 3 + 3);
+      this.approach.delete(id);
       this.count++;
       this.active = this.active.filter((n) => n !== id);
-      this.events.push({ time: this.time, type: 'hit', group: this.group + 1, id, x: this.x, y: this.y });
+      this.events.push({
+        time: this.time,
+        type: 'hit',
+        group: this.group + 1,
+        id,
+        x: this.x,
+        y: this.y,
+        probe: hit,
+        ...approach,
+      });
     }
     if (!this.active.length && this.nextGroup === null) {
       if (this.group + 1 === this.pairs.length) return this.finish('done');
@@ -552,7 +686,7 @@ class Simulation {
     this.raw.push(raw);
     this.time = ++this.tick * dt;
     this.referee();
-    if (this.tick % 8 === 0) this.capture();
+    if (this.tick * p.fps >= this.frames * 200) this.capture();
     if (this.tick % 10 === 0 || this.terminal) this.record();
   }
   // Unlike the 20 Hz dashboard, a row is the state BEFORE this command is applied.
@@ -594,8 +728,14 @@ class Simulation {
   }
   sensorRows() {
     return [
-      ['t_s', 'command_m_s', 'command_rad_s', ...sensors.columns],
-      ...this.raw.map((r, i) => [this.inputs[i][0], this.inputs[i][1], this.inputs[i][2], ...r]),
+      ['t_s', 'command_m_s', 'command_rad_s', ...sensors.columns, 'direct_pwm', 'duty_l', 'duty_r'],
+      ...this.raw.map((r, i) => [
+        this.inputs[i][0],
+        this.inputs[i][1],
+        this.inputs[i][2],
+        ...r,
+        ...this.inputs[i].slice(9, 12),
+      ]),
     ];
   }
   summary() {
@@ -614,11 +754,20 @@ class Simulation {
       distance: this.distance,
       yawErrorDeg: sensors.read(this)[18],
       airtime_s: this.airtime,
+      onCap_s: this.capTime,
+      minVoltage_V: this.minVoltage,
+      peakSag_V: this.peakSag,
+      used_mAh: this.usedMah,
+      peakWinding_C: this.peakTemp,
+      limitLeft_s: this.motors[0].limitTime,
+      limitRight_s: this.motors[1].limitTime,
+      copperLoss_J: this.motors[0].heat + this.motors[1].heat,
     };
   }
   export() {
     return {
-      format: 'beacon-practice/3',
+      format: 'beacon-practice/5',
+      trainingMode: this.config.single ? 'single' : 'double',
       controllers: this.controllers,
       rig: this.rig,
       code: this.controllers.some((c) => c.id === 'code') ? this.source : undefined,
@@ -646,4 +795,17 @@ class Simulation {
   }
 }
 if (typeof module !== 'undefined')
-  module.exports = { Field, Model, Optics, Simulation, triggered, detect, dome, Profiles, States, Columns };
+  module.exports = {
+    Field,
+    Model,
+    Optics,
+    Simulation,
+    triggered,
+    probeReturn,
+    pulse,
+    detect,
+    dome,
+    Profiles,
+    States,
+    Columns,
+  };

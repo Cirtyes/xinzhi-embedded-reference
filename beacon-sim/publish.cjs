@@ -53,7 +53,7 @@ async function publish() {
   const changed = lines(git('diff', '--name-only', '--no-renames', '--', 'beacon-sim/'));
   if (!changed.every(approved) || git('diff', '--diff-filter=DT', '--name-only', '--', 'beacon-sim/'))
     throw Error('文件删除、移动或类型变化需人工审查。');
-  const output = path.join(root, '_work', 'beacon-sim-v4.html');
+  const output = path.join(root, '_work', 'beacon-sim-v5.html');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   console.log('正在检验仿真代码…');
   const compute = [...lines(git('ls-files', '--', 'beacon-sim/test/*.test.js'))];

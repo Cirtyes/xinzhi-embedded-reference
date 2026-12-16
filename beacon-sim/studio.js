@@ -17,7 +17,7 @@ const Studio = (() => {
     running(false);
     set(
       'experiment',
-      `方案 ${sim.layout + 1} · ${$('sequence').selectedOptions[0].text} · 种子 ${params.seed}`,
+      `${params.single ? '单灯' : '双灯'} · 方案 ${sim.layout + 1} · ${$('sequence').selectedOptions[0].text} · 种子 ${params.seed}`,
     );
     studio.showModal();
   };
@@ -49,7 +49,7 @@ const Studio = (() => {
     }
     set(
       'livePairs',
-      `左 PWM ${(b.left.pwm * 100).toFixed(1)}%     右 ${(b.right.pwm * 100).toFixed(1)}%\n轮速 ${b.left.v.toFixed(2)} / ${b.right.v.toFixed(2)} m/s\n角速度 ${b.gz.toFixed(1)} °/s\n俯仰 ${b.pitch.toFixed(1)}°   侧倾 ${b.roll.toFixed(1)}°\n航向漂移 ${DriveBoard.read(sim)[18].toFixed(1)}°`,
+      `左 PWM ${(b.left.pwm * 100).toFixed(1)}%     右 ${(b.right.pwm * 100).toFixed(1)}%\n轮速 ${b.left.v.toFixed(2)} / ${b.right.v.toFixed(2)} m/s\n角速度 ${b.gz.toFixed(1)} °/s\n俯仰 ${b.pitch.toFixed(1)}°   侧倾 ${b.roll.toFixed(1)}°\n航向漂移 ${DriveBoard.read(sim)[18].toFixed(1)}°\n绕组 ${sim.motors.map((m) => m.temperature.toFixed(1)).join(' / ')} °C\n右轮载荷 ${(sim.rightShare * 100).toFixed(1)}%\n回波 ${sim.probe.map((v) => v.toFixed(1)).join(' / ')} ×`,
     );
   }
   // Time-linked post-run map. No changing the state of the real simulation.
@@ -201,7 +201,7 @@ const Studio = (() => {
     item.className = trial.done ? 'good' : 'bad';
     for (const val of [
       controller.toUpperCase(),
-      `方案 ${layout + 1} · ${sequence < 3 ? '预' : '决'}${(sequence % 3) + 1}`,
+      `方案 ${layout + 1} · ${(config.single ? ['短', '长'] : ['预', '决'])[sequence < 3 ? 0 : 1]}${(sequence % 3) + 1}`,
       `${config.speed.toFixed(2)} / ${config.gain.toFixed(1)}`,
       config.seed,
       `${row.hits} / ${row.misses}`,
@@ -326,12 +326,18 @@ const Studio = (() => {
     fitResult = null;
     $('fitSave').disabled = true;
   }
-  $('realFile').onchange = $('fitKeys').onchange = clearFit;
+  $('realFile').onchange =
+    $('validationFile').onchange =
+    $('alignLog').onchange =
+    $('fitKeys').onchange =
+      clearFit;
   $('fitRun').onclick = async () => {
     clearFit();
     const revision = fitId;
-    const file = $('realFile').files[0];
-    if (!file || file.size > 22000000) {
+    const file = $('realFile').files[0],
+      validation = $('validationFile').files[0],
+      align = $('alignLog').checked;
+    if (!file || file.size > 22000000 || validation?.size > 22000000) {
       set('fitInfo', '请选择小于 22 MB 的 CSV。');
       return;
     }
@@ -341,7 +347,12 @@ const Studio = (() => {
     $('fitRun').disabled = true;
     set('fitInfo', '正在对照指令与观测…');
     try {
-      const log = FitTool.parse(await file.text());
+      const raw = await file.text(),
+        test = validation ? await validation.text() : null;
+      if (test !== null && raw.trim() === test.trim())
+        throw Error('验证记录与拟合记录相同，请换用独立的实车记录。');
+      const log = FitTool.parse(raw, align),
+        check = test === null ? null : FitTool.parse(test, align);
       await sleep();
       if (revision !== fitId || !studio.open) return;
       const before = FitTool.replay(log, base, layout);
@@ -354,17 +365,45 @@ const Studio = (() => {
         next = iter.next();
       }
       const res = next.value;
-      fitResult = { layout: layout + 1, records: log.rows.length, before, ...res };
+      const held = check
+        ? {
+            records: check.rows.length,
+            maxShiftMs: check.maxShiftMs,
+            before: FitTool.replay(check, base, layout),
+            after: FitTool.replay(check, res.config, layout),
+          }
+        : null;
+      fitResult = {
+        layout: layout + 1,
+        records: log.rows.length,
+        maxShiftMs: log.maxShiftMs,
+        before,
+        ...res,
+        validation: held,
+      };
       $('fitSave').disabled = false;
       set(
         'fitInfo',
         [
           `${log.rows.length} 行 · RMSE（拟合前 → 拟合后）`,
+          ...(align ? [`时间对齐最大改动 ${log.maxShiftMs.toFixed(3)} ms`] : []),
           ...Object.keys(before.rmse).map(
             (k) => `${k}   ${before.rmse[k].toPrecision(4)} → ${res.after.rmse[k].toPrecision(4)}`,
           ),
           ...keys.map((k) => `${k}   ${base[k]} → ${res.config[k]}`),
-          '请用独立记录验证，参数文件可从仿真参数中导入。',
+          ...(held
+            ? [
+                `独立验证 ${held.records} 行 · 最大对齐 ${held.maxShiftMs.toFixed(3)} ms`,
+                ...Object.keys(held.before.rmse).map(
+                  (k) =>
+                    `${k}   ${held.before.rmse[k].toPrecision(4)} → ${held.after.rmse[k].toPrecision(4)}`,
+                ),
+                `验证集归一化误差 ${held.before.score.toPrecision(4)} → ${held.after.score.toPrecision(4)}`,
+                held.after.score < held.before.score
+                  ? '验证误差下降，仍需跨工况复测。'
+                  : '验证误差未降低，不建议据此替换参数。',
+              ]
+            : ['尚未独立验证。可从仿真参数中导入保存的 JSON。']),
         ].join('\n'),
       );
     } catch (e) {

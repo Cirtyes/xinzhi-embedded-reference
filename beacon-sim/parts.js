@@ -6,15 +6,13 @@ const Parts = (() => {
     catalog[key] = {
       name,
       shape,
-      variants: labels
-        .split('|')
-        .map((label, i) => ({
-          label,
-          color,
-          d: sizes[i] || d,
-          g: Array.isArray(g) ? g[i] : +(g * [1, 0.82, 1.18][i]).toFixed(2),
-          ...props[i],
-        })),
+      variants: labels.split('|').map((label, i) => ({
+        label,
+        color,
+        d: sizes[i] || d,
+        g: Array.isArray(g) ? g[i] : +(g * [1, 0.82, 1.18][i]).toFixed(2),
+        ...props[i],
+      })),
     };
   }
   const steel = '#afc5d9',
@@ -31,10 +29,10 @@ const Parts = (() => {
     'dome',
     '#a1ddff',
     [240, 240, 120],
-    [154, 133, 170],
-    'PC Ø240|PETG Ø220|PC Ø250',
-    [{ friction: 0.57 }, { friction: 0.49 }, { friction: 0.62 }],
-    [null, [220, 220, 110], [250, 250, 125]],
+    [154, 133, 170, 195, 225],
+    'PC Ø240|PETG Ø220|PC Ø250|PC Ø270|PC Ø290',
+    [{ friction: 0.57 }, { friction: 0.49 }, { friction: 0.62 }, { friction: 0.57 }, { friction: 0.57 }],
+    [null, [220, 220, 110], [250, 250, 125], [270, 270, 135], [290, 290, 145]],
   );
   add(
     'seal',
@@ -42,10 +40,10 @@ const Parts = (() => {
     'ring',
     teal,
     [239, 239, 3],
-    [12, 10, 14],
-    '弹性 Ø239|轻型 Ø219|加厚 Ø249',
+    [12, 10, 14, 15, 16],
+    '弹性 Ø239|轻型 Ø219|加厚 Ø249|弹性 Ø269|弹性 Ø289',
     [],
-    [null, [219, 219, 2], [249, 249, 4]],
+    [null, [219, 219, 2], [249, 249, 4], [269, 269, 3], [289, 289, 3]],
   );
   add(
     'hood',
@@ -98,9 +96,9 @@ const Parts = (() => {
     [62, 54, 68],
     '25 型 · 标准|25 型 · 高速|25 型 · 高扭',
     [
-      { ke: 0.115, resistance: 2.35 },
-      { ke: 0.085, resistance: 1.85, color: blue },
-      { ke: 0.145, resistance: 2.8, color: '#3e567b' },
+      { ke: 0.115, resistance: 2.35, inductance: 0.65, heatCapacity: 12 },
+      { ke: 0.085, resistance: 1.85, inductance: 0.4, heatCapacity: 10, color: blue },
+      { ke: 0.145, resistance: 2.8, inductance: 0.95, heatCapacity: 14, color: '#3e567b' },
     ],
   );
   add('gear', '减速箱', 'gear', gold, [11, 25, 25], 21, '行星 20:1|直齿 15:1|行星 25:1', [
@@ -149,9 +147,9 @@ const Parts = (() => {
     [191, 139, 218],
     '3S · 11.4 V|2S · 7.6 V|3S · 12.6 V',
     [
-      { voltage: 11.4, batteryR: 0.13 },
-      { voltage: 7.6, batteryR: 0.09, color: teal },
-      { voltage: 12.6, batteryR: 0.16, color: red },
+      { voltage: 11.4, batteryR: 0.13, capacity: 1500 },
+      { voltage: 7.6, batteryR: 0.09, capacity: 1200, color: teal },
+      { voltage: 12.6, batteryR: 0.16, capacity: 2200, color: red },
     ],
     [null, [62, 34, 18], [70, 36, 24]],
   );
@@ -189,9 +187,9 @@ const Parts = (() => {
     [null, [6, 6, 6], [10, 10, 10]],
   );
   add('camera', '图像模组', 'camera', green, [24, 20, 5], 5, '灰度全局快门|灰度卷帘|高速单色', [
-    { noise: 7 },
-    { noise: 12, color: blue },
-    { noise: 4, color: black },
+    { noise: 7, fps: 25, readoutMs: 0 },
+    { noise: 12, fps: 25, readoutMs: 16, color: blue },
+    { noise: 4, fps: 50, readoutMs: 0, color: black },
   ]);
   add(
     'lens',
@@ -214,11 +212,16 @@ const Parts = (() => {
     { color: teal },
     { color: black },
   ]);
-  add('cpu', '控制主板', 'board', green, [67, 45, 2], 24, 'TC264 类|RT1064 类|STM32 类', [
-    {},
-    { color: blue },
-    { color: black },
-  ]);
+  add(
+    'cpu',
+    '控制主板',
+    'board',
+    green,
+    [67, 45, 2],
+    [24, 19.68, 28.32, 24],
+    'TC264 类|RT1064 类|STM32 类|NXP i.MX RT1180 系列',
+    [{}, { color: blue }, { color: black }, { color: '#17785d', rt1180: true }],
+  );
   add('vision', '视觉处理板', 'board', blue, [38, 26, 1.6], 6, 'M7 类|双核 RISC-V 类|端侧视觉模组', [
     {},
     { color: green },
@@ -234,11 +237,22 @@ const Parts = (() => {
     '2.4 G · 40 ms|低延迟 · 15 ms|低功耗 · 65 ms',
     [{ latency: 40 }, { latency: 15, color: green }, { latency: 65, color: blue }],
   );
-  add('imu', '惯导模块', 'board', '#683dcc', [17, 15, 1.6], 3, '六轴 · 标准|六轴 · 低噪|九轴 · 经济', [
-    { gyroNoise: 0.45 },
-    { gyroNoise: 0.2, color: blue },
-    { gyroNoise: 0.9, color: green },
-  ]);
+  add(
+    'imu',
+    '惯导模块',
+    'board',
+    '#683dcc',
+    [17, 15, 1.6],
+    [3, 2.46, 3.54, 3, 3],
+    '六轴 · 标准|六轴 · 低噪|九轴 · 经济|ST LSM6DSV16XTR|ST LSM6DSRTR',
+    [
+      { gyroNoise: 0.45 },
+      { gyroNoise: 0.2, color: blue },
+      { gyroNoise: 0.9, color: green },
+      { gyroNoise: 0.45, st: true, color: '#244b8a' },
+      { gyroNoise: 0.45, st: true, color: '#356fad' },
+    ],
+  );
   add('driver', '电机驱动', 'board', '#a53539', [61, 30, 2], 18, '双桥 2.8 A|双桥 1.8 A|双桥 4 A', [
     { ampLimit: 2.8 },
     { ampLimit: 1.8, color: green },
@@ -423,8 +437,8 @@ const Parts = (() => {
     put('weight', 0, -28, -76);
     put('battery', 0, -29, -40);
     put('driver', 0, 30, -47);
-    put('cpu', 0, 5, -14);
-    put('imu', 0, 35, -14);
+    put('cpu', 0, 5, -14, 3);
+    put('imu', 0, 35, -14, 3);
     put('radio', 0, -34, -14);
     put('buck', -23, -34, -14);
     put('plug', 24, -32, -11);
@@ -602,6 +616,8 @@ const Parts = (() => {
       issues.push('赛场灯罩需位于原点、Ø260 × 15 mm 且水平');
     if (get('sensor', 'beacon').some((p) => Math.hypot(...p.pos.slice(0, 2)) > 120))
       issues.push('探头超出灯面');
+    if (get('led', 'beacon').some((p) => Math.hypot(p.pos[0], p.pos[1]) > 130))
+      issues.push('发光管超出灯面');
     for (const k of ['motor', 'gear', 'encoder', 'wheel'])
       if (get(k)[0].i !== get(k)[1].i) issues.push(`左右${catalog[k].name}须同规格`);
     if (
@@ -628,12 +644,48 @@ const Parts = (() => {
       )
     )
       notes.push('探头偏离上届三孔位置：仅作自定义训练');
+    const flux = led.reduce((s, p) => s + spec(p).gain, 0);
+    rig.emitter = [0, 1].map((i) => led.reduce((s, p) => s + p.pos[i] * spec(p).gain, 0) / flux / 1000);
     rig.light =
-      (led.reduce((s, p) => s + spec(p).gain, 0) / 36) *
-      v('cap', 'beacon').gain *
-      (get('filter', 'head')[0] ? v('filter', 'head').gain : 1);
+      (flux / 36) * v('cap', 'beacon').gain * (get('filter', 'head')[0] ? v('filter', 'head').gain : 1);
     rig.eye = [...lens.pos.map((n) => n / 1000), (lens.rot[2] * Math.PI) / 180];
-    const force = (g) => get('magnet', g).reduce((s, p) => s + spec(p).force, 0);
+    // Greedy 1:1 association: no magnet can provide its rated force to two mates.
+    // Relative loss vs. the 9 mm nominal face gap, not a magnetic field solver.
+    const upper = get('magnet', 'head'),
+      lower = get('magnet');
+    const candidates = [];
+    for (const a of upper)
+      for (const b of lower) {
+        const gap = rad + a.pos[2] - b.pos[2] - (a.d[2] + b.d[2]) / 2;
+        const offset = Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1]);
+        const alignment = Math.abs(pole(a)[2] * pole(b)[2]);
+        const efficiency = (alignment * (13 / (Math.max(9, gap) + 4)) ** 2) / (1 + (offset / 8) ** 2);
+        const force = Math.min(spec(a).force, spec(b).force) * efficiency;
+        candidates.push({ a: a.id, b: b.id, gap, offset, force });
+      }
+    const paired = new Set();
+    rig.magnets = candidates
+      .sort((a, b) => b.force - a.force)
+      .filter((m) => {
+        if (paired.has(m.a) || paired.has(m.b)) return false;
+        paired.add(m.a);
+        paired.add(m.b);
+        return true;
+      });
+    const magnet = rig.magnets.reduce((sum, m) => sum + m.force, 0);
+    if (rig.magnets.some((m) => m.gap < 3)) issues.push('配对磁块面间距小于假设壳厚 3 mm');
+    if (magnet < 0.15) issues.push('有效磁吸不足，检查磁块间距、偏心及方向');
+    if (paired.size !== upper.length + lower.length) notes.push('未配对磁块不计入抗剪力');
+    if (rig.magnets.some((m) => m.gap > 10 || m.offset > 2))
+      notes.push('磁块存在间隙增大或错位，已折减抗剪力');
+    if (!v('cpu').rt1180) notes.push('主控不是 RT1180 系列');
+    if (!v('imu').st) notes.push('惯导未选用 LSM6DSV16XTR / LSM6DSRTR');
+    result.cgRight = inGroup('body').reduce((sum, p) => sum + p.g * p.pos[0], 0) / (body || 1);
+    result.height =
+      rad * 2 + Math.max(...inGroup('head').map((p) => p.pos[2] + p.d[2] * (p.k === 'hood' ? 1 : 0.5)));
+    if (rad > 135 || result.height > 350) notes.push('超出编辑稿标称尺寸，请复核公差和实物包络');
+    if (result.height > 370) notes.push('估算高度超过 370 mm');
+    if (Math.abs(result.cgRight) > track * 0.1) notes.push('内架横向偏载明显，检查配重');
     const motor = v('motor'),
       battery = v('battery');
     result.values = {
@@ -641,21 +693,27 @@ const Parts = (() => {
       headMass: head / 1000,
       shellMass: shell / 1000,
       cg: cg / 1000,
+      cgRight: result.cgRight,
       radius: rad / 1000,
       headRadius: get('hood', 'head')[0].d[0] / 2000,
       track: track / 1000,
       wheel: l.d[1] / 2000,
-      magnet: Math.min(force('head'), force('body')),
+      magnet,
       tire: v('wheel').tire,
       friction: v('ball', 'shell').friction,
       ke: motor.ke * v('gear').ratio,
       resistance: motor.resistance,
+      inductance: motor.inductance,
+      heatCapacity: motor.heatCapacity,
+      capacity: battery.capacity,
       voltage: battery.voltage,
       batteryR: battery.batteryR,
       ampLimit: v('driver').ampLimit,
       cpr: v('encoder').cpr,
       gyroNoise: v('imu').gyroNoise,
       noise: v('camera', 'head').noise,
+      fps: v('camera', 'head').fps,
+      readoutMs: v('camera', 'head').readoutMs,
       latency: Math.max(v('radio').latency, v('radio', 'head').latency),
       focalPx: v('lens', 'head').focalPx,
       cameraPitch: (-lens.rot[0] * Math.PI) / 180,

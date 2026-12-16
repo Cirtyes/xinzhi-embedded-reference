@@ -1905,3 +1905,204 @@ header .row button {
     padding-inline: 3px;
   }
 }
+/* V5 · single-beacon practice, camera inspection, calibration and crossing bench */
+.raceMode {
+  font-size: 13px;
+  color: var(--muted);
+}
+#rule {
+  height: 32px;
+  color: var(--mint);
+  background: #133231;
+  border-color: #32675c;
+  font-size: 13px;
+  max-width: 78%;
+  padding: 0 7px;
+}
+#pairs.single {
+  display: grid;
+  grid-template-columns: repeat(var(--count), 1fr);
+}
+#pairs.single span {
+  line-height: 19px;
+  font-size: 13px;
+}
+#feed {
+  cursor: zoom-in;
+}
+#feedHint {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #101d2aab;
+  color: #c1d2e5;
+  font-size: 11px;
+}
+#visionDialog {
+  width: min(900px, 96vw);
+}
+#bigCamera {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 15px 0 10px;
+  border-radius: 7px;
+  border: 1px solid #3c5068;
+}
+#visionLegend,
+#passLegend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+#visionLegend span:first-child,
+#passLegend span:first-child {
+  color: var(--mint);
+}
+#visionLegend span:nth-child(2),
+#passLegend span:nth-child(2) {
+  color: #ffbd74;
+}
+#passLegend span:nth-child(3) {
+  color: #85baff;
+}
+#visionReadings {
+  margin: 8px 0;
+}
+#visionDialog .muted {
+  font-size: 12px;
+}
+#tabs {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#fitFiles,
+#probeKnobs,
+#passGraphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 16px 0;
+}
+#probeKnobs output {
+  float: right;
+  font-family: Consolas, monospace;
+}
+#probeKnobs input,
+#fitFiles input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  accent-color: var(--mint);
+}
+#probeKnobs input {
+  cursor: ew-resize;
+}
+#passGraphs {
+  grid-template-columns: 0.585fr 1fr;
+  gap: 10px;
+}
+#passGraphs canvas {
+  width: 100%;
+  background: #0b151f;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#passVerdict {
+  padding: 12px;
+  background: #102c2b;
+  color: var(--mint);
+  line-height: 1.7;
+  white-space: pre-line;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-top: 12px;
+}
+#passVerdict.failed {
+  color: #ffa489;
+  background: #311f21;
+}
+#fitInfo {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1001px) {
+  aside section {
+    gap: 8px;
+    padding-block: 11px;
+  }
+  #pairs.single {
+    gap: 3px;
+  }
+  .telemetry {
+    gap: 9px;
+  }
+  .metrics {
+    gap: 8px 14px;
+  }
+  .metrics b {
+    font-size: 21px;
+  }
+  .position {
+    padding-top: 8px;
+  }
+}
+@media (min-width: 1001px) and (max-height: 830px) {
+  aside section {
+    gap: 5px;
+    padding-block: 7px;
+  }
+  .setup select,
+  .setup button {
+    height: 31px;
+    font-size: 13px;
+  }
+  .metrics {
+    gap: 4px 14px;
+  }
+  .metrics b {
+    font-size: 18px;
+  }
+  #pairs.single span {
+    line-height: 16px;
+  }
+}
+@media (max-width: 610px) {
+  #passGraphs,
+  #fitFiles {
+    grid-template-columns: 1fr;
+  }
+  #passPlan {
+    max-width: 195px;
+    justify-self: center;
+  }
+  #passLegend {
+    font-size: 12px;
+    gap: 6px;
+  }
+  #probeKnobs {
+    gap: 10px;
+    font-size: 12px;
+  }
+  #probeKnobs output {
+    float: none;
+    display: block;
+  }
+  #tabs button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  #visionDialog {
+    padding: 12px;
+  }
+}
+@media (max-width: 385px) {
+  #tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}

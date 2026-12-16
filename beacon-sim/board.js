@@ -35,6 +35,19 @@ const DriveBoard = (() => {
     'roll_deg',
     'imu_yaw_err_deg',
     'odom_m_s',
+    'winding_left_A',
+    'winding_right_A',
+    'winding_left_C',
+    'winding_right_C',
+    'used_mAh',
+    'polarization_V',
+    'right_load_pct',
+    'probe_1_ratio',
+    'probe_2_ratio',
+    'probe_3_ratio',
+    'probe_hold_ms',
+    'probe_lamp',
+    'supply_drop_V',
   ];
   const DEG = 180 / Math.PI,
     clip = (x, m) => Math.max(-m, Math.min(m, x));
@@ -146,6 +159,17 @@ const DriveBoard = (() => {
       s.roll * DEG,
       ((b.yaw - s.yaw * DEG + 540) % 360) - 180,
       b.travel / (s.config.dt * b.ratio),
+      s.motors[0].amps,
+      s.motors[1].amps,
+      s.motors[0].temperature,
+      s.motors[1].temperature,
+      s.usedMah,
+      s.polarization,
+      100 * s.rightShare,
+      ...s.probe,
+      s.holdMs,
+      s.probeId,
+      s.config.voltage - s.voltage,
     ];
   }
   return { defaults, columns, init, sample, command, read };

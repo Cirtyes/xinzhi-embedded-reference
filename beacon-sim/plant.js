@@ -5,6 +5,21 @@ const Plant = (() => {
   const board = typeof module === 'undefined' ? DriveBoard : require('./board');
   const g = 9.81,
     limit = (x, b) => Math.max(-b, Math.min(b, x));
+  const defaults = {
+    capacity: 1500,
+    polarizationR: 0.055,
+    recovery: 1.8,
+    cutoffPct: 78,
+    inductance: 0.65,
+    ambient: 25,
+    heatCapacity: 12,
+    cooling: 0.24,
+    cgRight: 0,
+    capFriction: 0.38,
+  };
+  function winding(p) {
+    return { amps: 0, temperature: p.ambient, limitTime: 0, heat: 0, bus: 0, force: 0 };
+  }
   function init(s) {
     for (const k of [
       'vx',
@@ -36,6 +51,13 @@ const Plant = (() => {
     ])
       s[k] = 0;
     s.voltage = s.config.voltage;
+    s.minVoltage = s.voltage;
+    s.motors = [winding(s.config), winding(s.config)];
+    s.peakTemp = s.config.ambient;
+    s.polarization = s.usedMah = s.undervoltage = s.peakSag = 0;
+    s.cutoff = false;
+    s.rightShare = 0.5 + limit((s.config.cgRight * 0.001) / s.config.track, 0.5);
+    s.capTime = 0;
     s.shellQ = [0, 0, 0, 1];
     s.detached = false;
     board.init(s);
@@ -58,16 +80,59 @@ const Plant = (() => {
       const h = H - 0.5 * k * q * q + Math.sqrt(R * R - (d - q) ** 2) - R;
       if (h > 0) {
         const m = (k * q) / (d || 1);
-        return [h, x * m, y * m];
+        // Vertical curvature of the sphere-centre path in the radial and transverse directions.
+        const radial = k / (1 + (k * R) / (1 + (k * q) ** 2) ** 1.5);
+        const vr = d ? (s.vx * x + s.vy * y) / d : 0;
+        const drop = radial * vr ** 2 + (d ? m : radial) * (s.vx ** 2 + s.vy ** 2 - vr ** 2);
+        return [h, x * m, y * m, drop];
       }
     }
     return [0, 0, 0];
   }
-  // DC motor speed servo with back EMF, voltage saturation and current limit.
-  // Constants are referred to the geared output shaft; two independent wheels.
-  function motor(v, duty, p, voltage, trim) {
-    const amps = limit((voltage * duty * trim - (p.ke * v) / p.wheel) / p.resistance, p.ampLimit);
-    return [(amps * p.ke * 0.84) / p.wheel, Math.max(0, amps * duty), Math.abs(amps)];
+  // Average PWM voltage, non-regenerative bridge. Exact RL response at constant shaft speed
+  // within this substep. Integrate current and copper loss up to the current-limit crossing.
+  function motor(m, v, duty, p, voltage, dt) {
+    const R = p.resistance * (1 + 0.00393 * (m.temperature - 25));
+    const emf = (p.ke * v) / p.wheel,
+      u = limit(duty, 1);
+    const target = (voltage * u - emf) / R;
+    const i0 = m.amps,
+      delta = i0 - target,
+      tau = (p.inductance * 0.001) / R;
+    let active = dt;
+    if (Math.abs(target) > p.ampLimit) {
+      const bound = Math.sign(target) * p.ampLimit;
+      active = Math.max(0, Math.min(dt, -tau * Math.log((bound - target) / delta)));
+    }
+    const capped = dt - active;
+    const rise = -Math.expm1(-active / tau);
+    m.amps = capped ? Math.sign(target) * p.ampLimit : i0 - delta * rise;
+    const integral = target * active + delta * tau * rise;
+    const square = target * target * active + tau * rise * delta * (2 * target + delta * (1 - rise / 2));
+    const joules = R * Math.max(0, square + capped * m.amps ** 2);
+    m.heat += joules;
+    m.temperature += (joules - dt * p.cooling * (m.temperature - p.ambient)) / p.heatCapacity;
+    m.limitTime += capped;
+    const hold = limit((emf + R * m.amps) / voltage, 1);
+    m.bus = Math.max(0, integral * u + capped * hold * m.amps) / dt;
+    m.force = (((integral + capped * m.amps) / dt) * p.ke * 0.84) / p.wheel;
+  }
+  function supply(s, dt) {
+    const p = s.config,
+      [l, r] = s.motors;
+    s.current = 0.22 + l.bus + r.bus;
+    s.usedMah += (s.current * dt) / 3.6;
+    s.polarization += (p.polarizationR * s.current - s.polarization) * -Math.expm1(-dt / p.recovery);
+    // Local approximation, not a measured cell discharge curve. capacity = remaining usable mAh.
+    const open = p.voltage * (1 - 0.2 * Math.min(1, s.usedMah / p.capacity));
+    const sag = p.batteryR * s.current + s.polarization;
+    s.voltage = Math.max(0.01, open - sag);
+    s.peakSag = Math.max(s.peakSag, sag);
+    s.minVoltage = Math.min(s.minVoltage, s.voltage);
+    s.peakTemp = Math.max(s.peakTemp, l.temperature, r.temperature);
+    s.undervoltage = s.voltage < (p.voltage * p.cutoffPct) / 100 ? s.undervoltage + dt : 0;
+    if (s.undervoltage >= 0.05 || s.usedMah >= p.capacity) s.cutoff = true;
+    s.energy += s.voltage * s.current * dt;
   }
   function advance(s, speed, turn, field) {
     const p = s.config,
@@ -85,16 +150,12 @@ const Plant = (() => {
     for (let sub = 0; sub < 5; sub++) {
       const sn = Math.sin(s.yaw),
         cs = Math.cos(s.yaw);
-      const [height, nx, ny] = support(s, field);
+      const [height, nx, ny, drop = 0] = support(s, field);
       const grounded = s.lift <= height + 0.00001;
-      const motorL = motor(s.left, s.board.left.pwm, p, s.voltage, 1);
-      const motorR = motor(s.right, s.board.right.pwm, p, s.voltage, 1 + p.trim / 100);
-      s.current = 0.22 + motorL[1] + motorR[1];
-      s.voltage = Math.max(
-        p.voltage * 0.55,
-        p.voltage - p.batteryR * s.current - 0.65 * Math.min(1, s.energy / 36000),
-      );
-      s.energy += s.voltage * s.current * dt;
+      const [motorL, motorR] = s.motors;
+      motor(motorL, s.left, s.board.left.pwm, p, s.voltage, dt);
+      motor(motorR, s.right, s.board.right.pwm * (1 + p.trim / 100), p, s.voltage, dt);
+      supply(s, dt);
       const wheelMass = p.inertia / (p.wheel * p.wheel);
       // Tire shear opposes relative motion of wheel tread and inner surface.
       const rolling = ratio * (s.ux * sn + s.uy * cs) + innerR * s.pitchRate;
@@ -102,11 +163,14 @@ const Plant = (() => {
       const slipL = s.left - rolling - diff,
         slipR = s.right - rolling + diff;
       const normal = cart * g * 0.5 * Math.max(0.1, Math.cos(s.pitch));
-      const fl = limit(36 * slipL, p.tire * normal),
-        fr = limit(36 * slipR, p.tire * normal);
+      const lateralAcc = s.ax * cs - s.ay * sn;
+      const arm = Math.max(0, innerR - p.cg);
+      s.rightShare = 0.5 + limit((p.cgRight * 0.001 - (arm * lateralAcc) / g) / p.track, 0.5);
+      const fl = limit(36 * slipL, 2 * p.tire * normal * (1 - s.rightShare)),
+        fr = limit(36 * slipR, 2 * p.tire * normal * s.rightShare);
       s.tireSlip = Math.max(Math.abs(slipL), Math.abs(slipR));
-      s.left += (dt * (motorL[0] - fl - 0.055 * s.left)) / wheelMass;
-      s.right += (dt * (motorR[0] - fr - 0.055 * s.right)) / wheelMass;
+      s.left += (dt * (motorL.force - fl - 0.055 * s.left)) / wheelMass;
+      s.right += (dt * (motorR.force - fr - 0.055 * s.right)) / wheelMass;
       s.wheelAngles[0] += (dt * s.left) / p.wheel;
       s.wheelAngles[1] += (dt * s.right) / p.wheel;
       const drive = fl + fr;
@@ -115,8 +179,12 @@ const Plant = (() => {
       const slipX = s.ux - s.vx,
         slipY = s.uy - s.vy;
       s.slip = Math.hypot(slipX, slipY);
-      const load = grounded ? M * Math.max(0, g - 1.55 * (s.vx * s.vx + s.vy * s.vy) * (height > 0)) : 0;
-      const coeff = Math.min(80, (p.friction * load) / Math.max(0.00001, s.slip));
+      const load = grounded ? (M * Math.max(0, g - drop)) / (1 + nx * nx + ny * ny) : 0;
+      if (height > 0 && load > 0) s.capTime += dt;
+      const coeff = Math.min(
+        80,
+        ((height > 0 ? p.capFriction : p.friction) * load) / Math.max(0.00001, s.slip),
+      );
       const gx = coeff * slipX,
         gy = coeff * slipY;
       const lateral = s.ux * cs - s.uy * sn,
@@ -171,7 +239,12 @@ const Plant = (() => {
             0.096 * s.pitchRate)) /
         Icart;
       s.pitch += dt * s.pitchRate;
-      s.rollRate += (dt * (-cart * p.cg * (g * Math.sin(s.roll) - across) - 0.11 * s.rollRate)) / Icart;
+      // A mass at positive X produces positive roll about the forward (+Y) axis.
+      s.rollRate +=
+        (dt *
+          (-cart * (p.cg * (g * Math.sin(s.roll) - across) - g * p.cgRight * 0.001 * Math.cos(s.roll)) -
+            0.11 * s.rollRate)) /
+        Icart;
       s.roll += dt * s.rollRate;
       const yawError = Math.atan2(Math.sin(s.yaw - s.headYaw), Math.cos(s.yaw - s.headYaw));
       const yawAcc = 480 * yawError - 36 * s.headRate;
@@ -193,6 +266,6 @@ const Plant = (() => {
     for (const k of ['yaw', 'headYaw']) s[k] = Math.atan2(Math.sin(s[k]), Math.cos(s[k]));
     board.sample(s);
   }
-  return { init, advance, support };
+  return { defaults, init, advance, support };
 })();
 if (typeof module !== 'undefined') module.exports = Plant;

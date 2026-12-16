@@ -8,7 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23142a40' cx='20' cy='20' r='20'/%3E%3Ccircle stroke='%2358e5bf' stroke-width='3' fill='none' cx='20' cy='20' r='13'/%3E%3Ccircle cx='12' cy='11' r='4' fill='white'/%3E%3C/svg%3E"
     />
-    <title>V4 · 珠走玉盘 · 光电信标仿真台</title>
+    <title>V5 · 珠走玉盘 · 光电信标仿真台</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -45,7 +45,7 @@
         </svg>
         <h1>珠走玉盘</h1>
         <span class="divider"></span><span class="subtitle">光电信标仿真台</span
-        ><span class="badge">V4 · 未标定</span>
+        ><span class="badge">V5 · 未标定</span>
       </div>
       <div class="row">
         <button class="entry" id="buildBtn">装配台</button
@@ -66,7 +66,8 @@
           <div class="toolbar">
             <div class="seg" id="views">
               <button data-view="orbit" class="selected">全场</button><button data-view="top">俯视</button
-              ><button data-view="follow">跟车</button><button data-view="body">车模</button>
+              ><button data-view="follow">跟车</button><button data-view="body">车模</button
+              ><button data-view="rail" title="场边观察 · 透视镜头跟踪球车">场边</button>
             </div>
             <div class="row">
               <button id="liveBtn" aria-pressed="false">示波器</button
@@ -130,8 +131,15 @@
       <aside>
         <section class="setup">
           <div class="title">
-            <h2>场地设置</h2>
-            <span class="muted">第 21 届 · 飞跃雷区</span>
+            <h2>训练场地</h2>
+            <span class="muted">沿用第 21 届布场</span>
+          </div>
+          <div class="title raceMode">
+            <span>信标模式</span
+            ><select id="rule" aria-label="信标模式" title="单灯按第22届编辑稿思路，训练顺序由上届灯序展开">
+              <option value="1">第 22 届 · 单灯训练</option>
+              <option value="0">第 21 届 · 双灯练习</option>
+            </select>
           </div>
           <div class="inputs">
             <select id="layout" aria-label="场地方案">
@@ -154,10 +162,11 @@
             <h2>
               <svg><use href="#cam" /></svg>头部相机
             </h2>
-            <span class="muted">320 × 180 · 25 Hz</span>
+            <span class="muted" id="frequency"></span>
           </div>
-          <div id="feed">
-            <canvas id="camera" width="320" height="180"></canvas><span id="spotcount"></span>
+          <div id="feed" role="button" tabindex="0" title="点击放大相机与延迟帧对照" aria-label="放大相机">
+            <canvas id="camera" width="320" height="180"></canvas><span id="spotcount"></span
+            ><span id="feedHint">放大 ↗</span>
           </div>
         </section>
         <section class="telemetry">
@@ -175,13 +184,29 @@
         </section>
       </aside>
     </main>
+    <dialog id="visionDialog">
+      <div class="title">
+        <h2>头部相机 · 光斑时延对照</h2>
+        <button id="closeVision" aria-label="关闭">×</button>
+      </div>
+      <canvas id="bigCamera" width="960" height="540"></canvas>
+      <div id="visionLegend"><span>▢ 当前采集</span><span>＋ 已接收质心</span></div>
+      <p id="visionReadings"></p>
+      <div class="tools">
+        <button id="visionRun" class="primary">开始仿真</button
+        ><span class="muted">仅作观测，不向控制器发送场地真值</span>
+      </div>
+    </dialog>
     <dialog id="params">
       <form method="dialog">
         <div class="title">
           <h2>仿真参数</h2>
           <button aria-label="关闭" value="close">×</button>
         </div>
-        <p>数值为工程估计，不是官方限值。切换工况会重置参数。有效触发距离已包含球壳反射率的等效影响。</p>
+        <p>
+          单灯按任务编辑稿训练，灯序由上届展开。以下为工程估计，非官方限值。有效触发距离以参考材料为基准，若已在本车球壳上实测，请将相对回波设为
+          100%。
+        </p>
         <div id="sliders"></div>
         <p>
           默认球壳直径 240 mm、头部直径 100 mm。改变车体和相机参数不会自动重标定追光算法。磁吸负荷连续超限约
@@ -215,6 +240,12 @@
           <option value="slip">地面与内轮滑移 · m/s</option>
           <option value="load">磁吸负荷与限值 · %</option>
           <option value="power">电池电流 · A</option>
+          <option value="temp">双绕组温度 · °C</option>
+          <option value="motorAmps">绕组电流 · A</option>
+          <option value="drop">总压降与极化 · V</option>
+          <option value="balance">右轮载荷占比 · %</option>
+          <option value="echo">最强探头回波 / 阈值</option>
+          <option value="hold">连续触发 · ms</option>
           <option value="pwm">双轮 PWM · 占空比</option>
           <option value="enc">编码器轮速 · m/s</option>
           <option value="gyro">陀螺与真值 · °/s</option>
@@ -257,7 +288,8 @@
       </div>
       <div class="seg" id="tabs">
         <button data-tab="batch" class="selected">批量试车</button
-        ><button data-tab="fitPanel">数据标定</button><button data-tab="portPanel">主控联调</button>
+        ><button data-tab="probePanel">越灯台架</button><button data-tab="fitPanel">数据标定</button
+        ><button data-tab="portPanel">主控联调</button>
       </div>
       <section id="batch">
         <div class="title">
@@ -283,13 +315,60 @@
           <button id="loadBest" disabled>应用候选并复位</button><span id="choice" class="muted"></span>
         </div>
       </section>
+      <section id="probePanel" hidden>
+        <div class="title">
+          <h2>越灯台架 · 三探头</h2>
+          <span class="muted" id="probeSetup"></span>
+        </div>
+        <p>
+          按当前球壳、灯罩与探头位置匀速直线扫过。球心贴合支撑面，不模拟弹跳和转向。拖动下方参数检查漏灯原因，不影响主场。
+        </p>
+        <div id="probeKnobs">
+          <label
+            >横向偏移 <output></output
+            ><input type="range" id="passOffset" min="-180" max="180" value="0" step="1"
+          /></label>
+          <label
+            >过灯速度 <output></output
+            ><input type="range" id="passSpeed" min="0.1" max="2.5" step="0.05" value="0.6"
+          /></label>
+          <label
+            >行驶方向 <output></output
+            ><input type="range" id="passYaw" min="-180" max="180" step="1" value="0"
+          /></label>
+          <label
+            >相对回波 <output></output
+            ><input type="range" id="passEcho" min="0" max="200" value="100" step="1"
+          /></label>
+        </div>
+        <div id="passGraphs">
+          <canvas id="passPlan" width="480" height="480"></canvas
+          ><canvas id="passPlot" width="820" height="480"></canvas>
+        </div>
+        <div id="passLegend">
+          <span>● 1 号</span><span>● 2 号</span><span>● 3 号</span><span>虚线为触发阈值</span>
+        </div>
+        <div id="passVerdict" role="status"></div>
+        <div class="tools">
+          <button id="passReset">恢复本车参数</button><button id="passCsv">导出扫测 CSV</button
+          ><button id="passApply" class="primary">应用回波并复位</button>
+        </div>
+      </section>
       <section id="fitPanel" hidden>
         <h2>实车输入回放</h2>
         <p>
-          以当前布场和参数为基准。可上传实车 CSV，或本轮「控制回放 CSV」验证软件一致性。至少 3
-          行，时间从零开始，间隔为 5 ms 的整数倍。所需列见使用说明。
+          以当前布场、参数及静止起点为基准。UTF-8 CSV 至少 3 行，需有 t_s、command_m_s、command_rad_s
+          和至少一列观测（如 speed_m_s、voltage_V、enc_l_m_s）。默认从零开始，间隔为 5 ms
+          的整数倍。可用另一条同工况、不同指令的独立记录检查误差是否真的下降。
         </p>
-        <input id="realFile" type="file" accept=".csv" />
+        <div id="fitFiles">
+          <label>拟合数据 <input id="realFile" type="file" accept=".csv" /></label
+          ><label>验证数据（选填） <input id="validationFile" type="file" accept=".csv" /></label>
+        </div>
+        <label class="tools"
+          ><input type="checkbox" id="alignLog" />实测时间戳对齐（支持 t_ms，减去起始时间，舍入到 5
+          ms）</label
+        >
         <p>选择待拟合参数（不选则仅计算误差）</p>
         <div class="tools" id="fitKeys">
           <label><input type="checkbox" value="batteryR" />电源内阻</label
@@ -297,6 +376,9 @@
           ><label><input type="checkbox" value="trim" />右轮偏差</label
           ><label><input type="checkbox" value="friction" />附着系数</label
           ><label><input type="checkbox" value="ke" />反电势</label>
+          <label><input type="checkbox" value="resistance" />绕组电阻</label
+          ><label><input type="checkbox" value="polarizationR" />极化电阻</label
+          ><label><input type="checkbox" value="gyroBias" />陀螺零偏</label>
         </div>
         <div class="tools">
           <button id="fitRun" class="primary">计算误差</button
@@ -342,5 +424,6 @@
     <script src="studio.js"></script>
     <script src="editor.js"></script>
     <script src="workshop.js"></script>
+    <script src="bench.js"></script>
   </body>
 </html>

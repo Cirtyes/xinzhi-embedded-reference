@@ -30,7 +30,7 @@ for (const [name, source] of [
   const program = source ? Pilot.compile(source) : null;
   for (let l = 0; l < 2; l++)
     for (let q = 0; q < 6; q++) {
-      const s = new Simulation(l, q, { ...values, seed: 22 }, program ? 'code' : 'js', {
+      const s = new Simulation(l, q, { ...values, single: 0, seed: 22 }, program ? 'code' : 'js', {
         rig,
         program,
         source,

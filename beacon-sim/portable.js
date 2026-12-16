@@ -15,7 +15,7 @@ function load(rel) {
     throw Error(`无法发布：${rel} 不在仿真台已跟踪文件中，请先检查并提交。`);
   return fs.readFileSync(path.join(__dirname, rel), 'utf8');
 }
-const out = path.resolve(process.argv[2] || 'beacon-sim-v4.html');
+const out = path.resolve(process.argv[2] || 'beacon-sim-v5.html');
 if (path.extname(out) !== '.html' || out === path.join(__dirname, 'index.html'))
   throw Error('请选择独立的 HTML 输出文件');
 const revision = process.env.GITHUB_SHA;

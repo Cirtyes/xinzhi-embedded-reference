@@ -64,7 +64,7 @@ test('glare in the lower image is not sufficient for a blind crossing', () => {
   }
 });
 test('strong glare regression: layout 2 final 1 seed 73', () => {
-  const s = steps(new Simulation(1, 3, { ...Profiles.light.values, seed: 73 }), 36001);
+  const s = steps(new Simulation(1, 3, { ...Profiles.light.values, single: 0, seed: 73 }), 36001);
   assert.equal(s.terminal, 'done');
   assert.equal(s.count, 20);
 });
