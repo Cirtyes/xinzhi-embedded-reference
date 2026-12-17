@@ -23,6 +23,7 @@ TOPICS = {
     'oled': 'OLED 显示',
     'imu': '陀螺仪 / IMU',
     'encoder': '编码器测速',
+    'camera': '摄像头采集',
     'key': '按键输入',
     'pit': '周期定时中断',
     'dual-uart': '双串口中转',
@@ -60,6 +61,18 @@ DESC = {
     ('nxp-rt1180', 'pwm'): 'eFlexPWM 例程：配置 PWM 周期与占空比并输出到引脚。',
     ('nxp-rt1180', 'uart'): 'LPUART 轮询收发例程：回显收到的字符。',
     ('nxp-rt1180', 'i2c'): 'LPI2C 中断方式例程：主机发起传输并在中断回调中处理事件。',
+    ('nxp-rt1064', 'led'): 'NXP 官方 led_blinky：初始化引脚后周期性翻转板载 LED。',
+    ('nxp-rt1064', 'timer'): 'GPT 定时器中断例程：按固定周期进入中断。',
+    ('nxp-rt1064', 'pwm'): 'eFlexPWM 例程：配置周期与占空比并输出。',
+    ('nxp-rt1064', 'uart'): 'LPUART 轮询收发：回显收到的字符。',
+    ('nxp-rt1064', 'exti'): 'GPIO 输入中断例程：按键触发中断服务。',
+    ('sf-rt1064', 'led'): '逐飞 RT1064 官方例程：GPIO 点灯。',
+    ('sf-rt1064', 'pwm'): '逐飞 RT1064 PWM 例程：定时器输出 PWM。',
+    ('sf-rt1064', 'encoder'): '逐飞 RT1064 编码器例程：正交解码测速。',
+    ('sf-rt1064', 'imu'): '逐飞 RT1064 IMU660RA 例程：读取六轴数据。',
+    ('sf-rt1064', 'oled'): '逐飞 RT1064 OLED 显示例程。',
+    ('sf-rt1064', 'motor'): '逐飞 RT1064 单电机驱动例程（HIP4082）。',
+    ('sf-rt1064', 'camera'): '逐飞 RT1064 OV7725 采集例程：配合逐飞助手看图。',
     ('sf-stc8h', 'led'): '逐飞 STC8H 官方例程：GPIO 翻转点亮核心板 LED，含 isr.c 中断框架。',
     ('sf-stc8h', 'motor'): '逐飞 STC8H PWM 例程：定时器 PWM 输出，可直接作电机调速的底层驱动。',
     ('sf-stc8h', 'oled'): '逐飞官方 OLED 驱动：0.96 寸 SPI OLED，含字库、画点、字符、图形接口。',
@@ -119,6 +132,16 @@ SETUP = {
         '在 MCUXpresso IDE 或 ARMGCC 中导入 mcux-sdk-examples 对应工程。',
         'pin_mux.c/.h 由 MCUXpresso Config Tools 生成，负责引脚与时钟复用。',
         'RT1180 为双核（CM33 + CM7），示例位于 cm33 目录。'
+    ],
+    'nxp-rt1064': [
+        '用 MCUXpresso IDE / Keil / ARMGCC 打开 mcux-sdk-examples 的 evkmimxrt1064 工程。',
+        'pin_mux.c/.h 由配置工具生成，换板需重配引脚与 SDRAM/FlexSPI。',
+        'RT1064 是 Cortex-M7，注意 Cache 与内存布局。'
+    ],
+    'sf-rt1064': [
+        '用 Keil MDK 或 IAR 打开 Example 下对应工程（.uvprojx / .ewp），整目录使用。',
+        '依赖 libraries/zf_device、zf_driver、zf_common 三层库与 NXP SDK。',
+        '例程面向逐飞 RT1064 核心板 + 母板，换板需改引脚。'
     ],
     'stm32-spl': [
         '把官方包 Project/STM32F10x_StdPeriph_Examples 下的工程目录用 Keil 打开。',
@@ -518,6 +541,19 @@ def main():
             'examples': grouped.get('nxp-rt1180', []),
         },
         {
+            'id': 'nxp-rt1064', 'group': 'vendor', 'name': 'NXP RT1064', 'lib': 'MCUXpresso SDK',
+            'libTip': 'NXP 官方 MCUXpresso SDK 示例（EVK-MIMXRT1064）。',
+            'chip': 'MIMXRT1064（EVK-MIMXRT1064，Cortex-M7）',
+            'vendor': 'NXP', 'stack': 'MCUXpresso SDK（Cortex-M7）', 'status': 'mirrored',
+            'desc': '取自 NXP 官方 mcux-sdk-examples 的 evkmimxrt1064 示例：点灯、GPT 定时器、eFlexPWM、LPUART、GPIO 中断。',
+            'docs': [
+                {'label': 'mcux-sdk-examples 仓库', 'url': 'https://github.com/nxp-mcuxpresso/mcux-sdk-examples'},
+                {'label': 'i.MX RT1064 产品页', 'url': 'https://www.nxp.com/products/IMX-RT1064'},
+            ],
+            'provenance': {'repo': 'nxp-mcuxpresso/mcux-sdk-examples', 'commit': cnx},
+            'examples': grouped.get('nxp-rt1064', []),
+        },
+        {
             'id': 'esp32', 'group': 'vendor', 'name': 'ESP32', 'lib': 'ESP-IDF',
             'libTip': '乐鑫官方 ESP-IDF 框架，示例按外设分目录，含 CMake 工程。',
             'chip': 'ESP32 系列（ESP32 / S3 / C3 等）', 'vendor': 'Espressif 乐鑫',
@@ -568,6 +604,19 @@ def main():
             ],
             'provenance': {'repo': 'gitee.com/seekfree/MSPM0G3507_Library', 'branch': 'master'},
             'examples': grouped.get('sf-mspm0', []),
+        },
+        {
+            'id': 'sf-rt1064', 'group': 'seekfree', 'name': '逐飞 RT1064', 'lib': '逐飞开源库',
+            'libTip': '逐飞科技 i.MX RT1064 开源库，智能车竞赛常用。',
+            'chip': 'MIMXRT1064（逐飞核心板 + 母板）', 'vendor': '逐飞科技 SeekFree',
+            'stack': 'Keil MDK / IAR + Seekfree_RT1064_Opensource_Library', 'status': 'mirrored',
+            'desc': '逐飞 RT1064 官方开源库：点灯、PWM、编码器、IMU660RA、OLED、HIP4082 单电机、OV7725 摄像头采集。',
+            'docs': [
+                {'label': 'Gitee 官方仓库', 'url': 'https://gitee.com/seekfree/RT1064_Library'},
+                {'label': 'i.MX RT1064 产品页', 'url': 'https://www.nxp.com/products/IMX-RT1064'},
+            ],
+            'provenance': {'repo': 'gitee.com/seekfree/RT1064_Library', 'branch': 'master'},
+            'examples': grouped.get('sf-rt1064', []),
         },
     ]
 

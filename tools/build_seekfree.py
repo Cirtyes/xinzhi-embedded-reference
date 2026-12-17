@@ -53,6 +53,19 @@ TARGETS = [
             ('imu', None, ('Example/Coreboard_Demo/libraries/zf_device', ['zf_device_imu963ra.c', 'zf_device_imu963ra.h'])),
         ],
     },
+    {
+        'id': 'sf-rt1064',
+        'repo': 'RT1064_Library',
+        'topics': [
+            ('led', r'^Example/Coreboard_Demo/E01_gpio_demo$', None),
+            ('pwm', r'^Example/Coreboard_Demo/E04_pwm_demo$', None),
+            ('encoder', r'^Example/Coreboard_Demo/E07_encoder_demo$', None),
+            ('imu', r'^Example/Motherboard_Demo/E4_imu/E4_02_imu660ra_demo$', None),
+            ('oled', r'^Example/Motherboard_Demo/E5_display/E5_01_oled_display_demo$', None),
+            ('motor', r'^Example/Motherboard_Demo/E3_motor/E3_01_hip4082_single_motor_contro_demo$', None),
+            ('camera', r'^Example/Motherboard_Demo/E8_camera/E8_01_ov7725_seekfree_assistant_demo$', None),
+        ],
+    },
 ]
 
 CODE_EXT = ('.c', '.h', '.cpp')

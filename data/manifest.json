@@ -1,6 +1,6 @@
 {
  "generated_from": {
-  "STMicroelectronics/STM32CubeF1": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+  "STMicroelectronics/STM32CubeF1": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
   "STMicroelectronics/STM32CubeF4": "94895b5f5f42522741f49d902ad9b8af32ded191",
   "TexasInstruments/mspm0-sdk": "e6793f41ce464fe78f03f100e715d5e30b43f25a",
   "nxp-mcuxpresso/mcux-sdk-examples": "52b428258efda7d5bd8a2ace2195ca828356743a"
@@ -10,9 +10,9 @@
    "target": "stm32-hal",
    "topic": "led",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle",
    "files": [
     {
      "name": "main.c",
@@ -20,8 +20,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Src/main.c",
      "bytes": 5562,
      "sha256": "325d3a06b49881ed544f728e93f8f5c60682e4951f86b8ac2c6f48fc23fbb26f",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Src/main.c"
     },
     {
      "name": "main.h",
@@ -29,8 +29,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Inc/main.h",
      "bytes": 1270,
      "sha256": "532674627e3dc0ab3d7d5a0dfd35e291e8336e6e902caa150cc19e3d25d897d5",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/Inc/main.h"
     }
    ]
   },
@@ -38,9 +38,9 @@
    "target": "stm32-hal",
    "topic": "timer",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase",
    "files": [
     {
      "name": "main.c",
@@ -48,8 +48,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Src/main.c",
      "bytes": 7693,
      "sha256": "df0a3a0e89d500acf1bbea25875c76b89d96514843f66dbddc83076063a2b1f0",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Src/main.c"
     },
     {
      "name": "main.h",
@@ -57,8 +57,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Inc/main.h",
      "bytes": 1651,
      "sha256": "9d7eff26b891a7ea826b3b363bb3b551009dc930ee7eaef7062712648bd8b087",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/TIM/TIM_TimeBase/Inc/main.h"
     }
    ]
   },
@@ -66,9 +66,9 @@
    "target": "stm32-hal",
    "topic": "uart",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling",
    "files": [
     {
      "name": "main.c",
@@ -76,8 +76,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Src/main.c",
      "bytes": 9679,
      "sha256": "00ddb8d55d3a489bf2f3163ad8f1e190ab9afec08e4fa05cda2b092df45bf68c",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Src/main.c"
     },
     {
      "name": "main.h",
@@ -85,8 +85,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Inc/main.h",
      "bytes": 2331,
      "sha256": "49ef2533f5384de1bda18eb6edab9bdd80d76d454b90a5307fd84618519abd08",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/UART/UART_TwoBoards_ComPolling/Inc/main.h"
     }
    ]
   },
@@ -123,9 +123,9 @@
    "target": "stm32-hal",
    "topic": "i2c",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling",
    "files": [
     {
      "name": "main.c",
@@ -133,8 +133,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Src/main.c",
      "bytes": 10784,
      "sha256": "4d11cc442037d77cefe123b48677ee82e7b611ba13c3133c840fcc3446bd49a4",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Src/main.c"
     },
     {
      "name": "main.h",
@@ -142,8 +142,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Inc/main.h",
      "bytes": 2303,
      "sha256": "c4d3976a89070e30de01493393da8dd3b6fa2ff9d1fa612216220102eb06917f",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/I2C/I2C_TwoBoards_ComPolling/Inc/main.h"
     }
    ],
    "note": "两块板通过 I2C 轮询互发数据。"
@@ -152,9 +152,9 @@
    "target": "stm32-hal",
    "topic": "spi",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling",
    "files": [
     {
      "name": "main.c",
@@ -162,8 +162,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Src/main.c",
      "bytes": 8914,
      "sha256": "984203baa9954eabecbb092125e83157ceefeec484d93d8f58ade66a41c42cf7",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Src/main.c"
     },
     {
      "name": "main.h",
@@ -171,8 +171,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Inc/main.h",
      "bytes": 2206,
      "sha256": "e94d1d87ee3f6287c1605856cbe60ef052fdd4b1ff131871748d1551559a2843",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/SPI/SPI_FullDuplex_ComPolling/Inc/main.h"
     }
    ],
    "note": "两块板 SPI 全双工轮询通信。"
@@ -181,9 +181,9 @@
    "target": "stm32-hal",
    "topic": "rtc",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm",
    "files": [
     {
      "name": "main.c",
@@ -191,8 +191,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Src/main.c",
      "bytes": 8389,
      "sha256": "c0c8bfbef6e227603509d0db87d43b025c479c89595f656024e4bea5775cb10c",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Src/main.c"
     },
     {
      "name": "main.h",
@@ -200,8 +200,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Inc/main.h",
      "bytes": 1471,
      "sha256": "ebc7bec45de3da881586daf13fde607122c60523d0f0a8a9d13521e3ceb7a8fb",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/RTC/RTC_Alarm/Inc/main.h"
     }
    ],
    "note": "RTC 闹钟：设定时间到点触发中断。"
@@ -210,9 +210,9 @@
    "target": "stm32-hal",
    "topic": "flash",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram",
    "files": [
     {
      "name": "main.c",
@@ -220,8 +220,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Src/main.c",
      "bytes": 8041,
      "sha256": "e8ab571247650d16986c5255224b0af5cac16e12147b8c54c3476e7afa6c1fcc",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Src/main.c"
     },
     {
      "name": "main.h",
@@ -229,8 +229,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Inc/main.h",
      "bytes": 12472,
      "sha256": "c960ab2f242efbe1ebf7697901f2250f473e6c07e3373d2626158cb19e1a34d5",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/FLASH/FLASH_EraseProgram/Inc/main.h"
     }
    ],
    "note": "片内 Flash 擦除与写入示例。"
@@ -239,9 +239,9 @@
    "target": "stm32-hal",
    "topic": "wwdg",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example",
    "files": [
     {
      "name": "main.c",
@@ -249,8 +249,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Src/main.c",
      "bytes": 7828,
      "sha256": "87ecf5fc77c864154a7942206a276372d75923cf455369bd3c939f0b83fb1a92",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Src/main.c"
     },
     {
      "name": "main.h",
@@ -258,8 +258,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Inc/main.h",
      "bytes": 1271,
      "sha256": "1216f33a70b89f7211ee09b644d12470a7f2d9be397ea11267ced90638eda54e",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Examples/WWDG/WWDG_Example/Inc/main.h"
     }
    ],
    "note": "窗口看门狗：喂狗太早或太晚都会复位。"
@@ -268,9 +268,9 @@
    "target": "stm32-hal",
    "topic": "freertos",
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "project_path": "Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation",
-   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation",
    "files": [
     {
      "name": "main.c",
@@ -278,8 +278,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Src/main.c",
      "bytes": 6764,
      "sha256": "d9fe45c15a3a13d5a4a0e1ba53a7d4ddaa37702872e3e2ee55ba5eb3c3f4f7a4",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Src/main.c",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Src/main.c"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Src/main.c"
     },
     {
      "name": "main.h",
@@ -287,8 +287,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/main.h",
      "bytes": 1410,
      "sha256": "fe1bfc844c61413da91ff73ad6e1b8109d8095098d817a4bc2454ffdce7162a0",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/main.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/main.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/main.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/main.h"
     },
     {
      "name": "FreeRTOSConfig.h",
@@ -296,8 +296,8 @@
      "upstream_path": "Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/FreeRTOSConfig.h",
      "bytes": 6028,
      "sha256": "ab2269124b48458b43264f90c05f82ed46613f7b89bb08e4ea1ef65f443f0b2c",
-     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/FreeRTOSConfig.h",
-     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/c7656f1fee178058be2f8ebfc8df9eaf91dc565e/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/FreeRTOSConfig.h"
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/FreeRTOSConfig.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation/Inc/FreeRTOSConfig.h"
     }
    ],
    "note": "FreeRTOS 创建两个任务并交替运行，最经典的入门工程。"
@@ -660,12 +660,197 @@
      "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1180/driver_examples/lpi2c/interrupt/cm33/pin_mux.h"
     }
    ]
+  },
+  {
+   "target": "nxp-rt1064",
+   "topic": "led",
+   "repo": "nxp-mcuxpresso/mcux-sdk-examples",
+   "commit": "52b428258efda7d5bd8a2ace2195ca828356743a",
+   "project_path": "evkmimxrt1064/demo_apps/led_blinky",
+   "project_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/tree/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky",
+   "files": [
+    {
+     "name": "led_blinky.c",
+     "path": "examples/nxp-rt1064/led/led_blinky.c",
+     "upstream_path": "evkmimxrt1064/demo_apps/led_blinky/led_blinky.c",
+     "bytes": 2043,
+     "sha256": "af841925f0a8bac951773e05e19b96a78d1771dfc82438adcec4a1bb2efb0a09",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky/led_blinky.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky/led_blinky.c"
+    },
+    {
+     "name": "pin_mux.c",
+     "path": "examples/nxp-rt1064/led/pin_mux.c",
+     "upstream_path": "evkmimxrt1064/demo_apps/led_blinky/pin_mux.c",
+     "bytes": 3826,
+     "sha256": "39670db55d571464d9091b2a10f29e5bf44103959ff640124a33b1534e832ac6",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky/pin_mux.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky/pin_mux.c"
+    },
+    {
+     "name": "pin_mux.h",
+     "path": "examples/nxp-rt1064/led/pin_mux.h",
+     "upstream_path": "evkmimxrt1064/demo_apps/led_blinky/pin_mux.h",
+     "bytes": 3610,
+     "sha256": "630764d24ba07056f142eee95ecd0d3e546fe380f8574b657a123e8aa3332a76",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky/pin_mux.h",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/demo_apps/led_blinky/pin_mux.h"
+    }
+   ]
+  },
+  {
+   "target": "nxp-rt1064",
+   "topic": "timer",
+   "repo": "nxp-mcuxpresso/mcux-sdk-examples",
+   "commit": "52b428258efda7d5bd8a2ace2195ca828356743a",
+   "project_path": "evkmimxrt1064/driver_examples/gpt/timer",
+   "project_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/tree/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer",
+   "files": [
+    {
+     "name": "gpt_timer.c",
+     "path": "examples/nxp-rt1064/timer/gpt_timer.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/gpt/timer/gpt_timer.c",
+     "bytes": 3005,
+     "sha256": "7702db712c80c8d03e88479fbb9c608de9f5b569e6d98357a59c25ae465c3f57",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer/gpt_timer.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer/gpt_timer.c"
+    },
+    {
+     "name": "pin_mux.c",
+     "path": "examples/nxp-rt1064/timer/pin_mux.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/gpt/timer/pin_mux.c",
+     "bytes": 3137,
+     "sha256": "cbbb7e4ca9b8877a013397143399b8d83c3bfbd435cdb59a6d12b40c260650be",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer/pin_mux.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer/pin_mux.c"
+    },
+    {
+     "name": "pin_mux.h",
+     "path": "examples/nxp-rt1064/timer/pin_mux.h",
+     "upstream_path": "evkmimxrt1064/driver_examples/gpt/timer/pin_mux.h",
+     "bytes": 1974,
+     "sha256": "052feecaf7e75c23f47f0829a352043ff9e7bf5582092c0734fe93aca429dca5",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer/pin_mux.h",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpt/timer/pin_mux.h"
+    }
+   ]
+  },
+  {
+   "target": "nxp-rt1064",
+   "topic": "pwm",
+   "repo": "nxp-mcuxpresso/mcux-sdk-examples",
+   "commit": "52b428258efda7d5bd8a2ace2195ca828356743a",
+   "project_path": "evkmimxrt1064/driver_examples/pwm",
+   "project_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/tree/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm",
+   "files": [
+    {
+     "name": "pwm.c",
+     "path": "examples/nxp-rt1064/pwm/pwm.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/pwm/pwm.c",
+     "bytes": 8917,
+     "sha256": "313dae98f3da6977f83b3ade2a5e3261e790b69630e37b6862ec8b795a310d6d",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm/pwm.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm/pwm.c"
+    },
+    {
+     "name": "pin_mux.c",
+     "path": "examples/nxp-rt1064/pwm/pin_mux.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/pwm/pin_mux.c",
+     "bytes": 4921,
+     "sha256": "34128e2a60240a771ec536ec19554dca8d568dbd00be3bb0f7fda30096cc96f0",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm/pin_mux.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm/pin_mux.c"
+    },
+    {
+     "name": "pin_mux.h",
+     "path": "examples/nxp-rt1064/pwm/pin_mux.h",
+     "upstream_path": "evkmimxrt1064/driver_examples/pwm/pin_mux.h",
+     "bytes": 1974,
+     "sha256": "052feecaf7e75c23f47f0829a352043ff9e7bf5582092c0734fe93aca429dca5",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm/pin_mux.h",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/pwm/pin_mux.h"
+    }
+   ]
+  },
+  {
+   "target": "nxp-rt1064",
+   "topic": "uart",
+   "repo": "nxp-mcuxpresso/mcux-sdk-examples",
+   "commit": "52b428258efda7d5bd8a2ace2195ca828356743a",
+   "project_path": "evkmimxrt1064/driver_examples/lpuart/polling",
+   "project_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/tree/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling",
+   "files": [
+    {
+     "name": "lpuart_polling.c",
+     "path": "examples/nxp-rt1064/uart/lpuart_polling.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/lpuart/polling/lpuart_polling.c",
+     "bytes": 2046,
+     "sha256": "7450aebf3b33fa7ee29c6610e4d15d516889ef24729b1b776c891c90bbd0fc29",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling/lpuart_polling.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling/lpuart_polling.c"
+    },
+    {
+     "name": "pin_mux.c",
+     "path": "examples/nxp-rt1064/uart/pin_mux.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/lpuart/polling/pin_mux.c",
+     "bytes": 3137,
+     "sha256": "cbbb7e4ca9b8877a013397143399b8d83c3bfbd435cdb59a6d12b40c260650be",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling/pin_mux.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling/pin_mux.c"
+    },
+    {
+     "name": "pin_mux.h",
+     "path": "examples/nxp-rt1064/uart/pin_mux.h",
+     "upstream_path": "evkmimxrt1064/driver_examples/lpuart/polling/pin_mux.h",
+     "bytes": 1974,
+     "sha256": "052feecaf7e75c23f47f0829a352043ff9e7bf5582092c0734fe93aca429dca5",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling/pin_mux.h",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/lpuart/polling/pin_mux.h"
+    }
+   ]
+  },
+  {
+   "target": "nxp-rt1064",
+   "topic": "exti",
+   "repo": "nxp-mcuxpresso/mcux-sdk-examples",
+   "commit": "52b428258efda7d5bd8a2ace2195ca828356743a",
+   "project_path": "evkmimxrt1064/driver_examples/gpio/input_interrupt",
+   "project_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/tree/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt",
+   "files": [
+    {
+     "name": "gpio_input_interrupt.c",
+     "path": "examples/nxp-rt1064/exti/gpio_input_interrupt.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/gpio/input_interrupt/gpio_input_interrupt.c",
+     "bytes": 2867,
+     "sha256": "26b6e7e7c38e7770cdf39a15e7c3d7de1a31c826c58974b3bf159d17661545b6",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt/gpio_input_interrupt.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt/gpio_input_interrupt.c"
+    },
+    {
+     "name": "pin_mux.c",
+     "path": "examples/nxp-rt1064/exti/pin_mux.c",
+     "upstream_path": "evkmimxrt1064/driver_examples/gpio/input_interrupt/pin_mux.c",
+     "bytes": 3414,
+     "sha256": "6d58801640fad64948f2ec99421a0d08071a2c3d6c021a05bae1ef4805aa73c7",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt/pin_mux.c",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt/pin_mux.c"
+    },
+    {
+     "name": "pin_mux.h",
+     "path": "examples/nxp-rt1064/exti/pin_mux.h",
+     "upstream_path": "evkmimxrt1064/driver_examples/gpio/input_interrupt/pin_mux.h",
+     "bytes": 1974,
+     "sha256": "052feecaf7e75c23f47f0829a352043ff9e7bf5582092c0734fe93aca429dca5",
+     "url": "https://raw.githubusercontent.com/nxp-mcuxpresso/mcux-sdk-examples/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt/pin_mux.h",
+     "blob_url": "https://github.com/nxp-mcuxpresso/mcux-sdk-examples/blob/52b428258efda7d5bd8a2ace2195ca828356743a/evkmimxrt1064/driver_examples/gpio/input_interrupt/pin_mux.h"
+    }
+   ]
   }
  ],
  "licenses": [
   {
    "repo": "STMicroelectronics/STM32CubeF1",
-   "commit": "c7656f1fee178058be2f8ebfc8df9eaf91dc565e",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
    "path": "Projects/STM32F103RB-Nucleo/Examples/LICENSE.md",
    "file": "sources/licenses/STM32CubeF1-Examples-LICENSE.md",
    "bytes": 1485,

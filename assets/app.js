@@ -136,7 +136,7 @@
     if (lib.indexOf('SPL') >= 0) return 'SPL';
     if (lib.indexOf('DriverLib') >= 0) return 'DriverLib';
     if (lib.indexOf('ESP-IDF') >= 0) return 'ESP-IDF';
-    if (lib.indexOf('MCUXpresso') >= 0) return 'NXP';
+    if (lib.indexOf('MCUXpresso') >= 0) return 'SDK';
     if (lib.indexOf('逐飞') >= 0) return '逐飞';
     if (lib.indexOf('演示代码') >= 0) return '演示代码';
     return lib.replace(/（.*?）/g, '').trim();

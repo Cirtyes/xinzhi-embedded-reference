@@ -174,6 +174,17 @@ def main():
         add('nxp-rt1180', topic, NXP_REPO, cnx, path,
             [f'{path}/{main_c}', f'{path}/pin_mux.c', f'{path}/pin_mux.h'])
 
+    NXB = 'evkmimxrt1064'
+    for topic, path in [('led', f'{NXB}/demo_apps/led_blinky'),
+                        ('timer', f'{NXB}/driver_examples/gpt/timer'),
+                        ('pwm', f'{NXB}/driver_examples/pwm'),
+                        ('uart', f'{NXB}/driver_examples/lpuart/polling'),
+                        ('exti', f'{NXB}/driver_examples/gpio/input_interrupt')]:
+        main_c = {'led': 'led_blinky.c', 'timer': 'gpt_timer.c', 'pwm': 'pwm.c',
+                  'uart': 'lpuart_polling.c', 'exti': 'gpio_input_interrupt.c'}[topic]
+        add('nxp-rt1064', topic, NXP_REPO, cnx, path,
+            [f'{path}/{main_c}', f'{path}/pin_mux.c', f'{path}/pin_mux.h'])
+
     EX_LIC = ['Projects/STM32F103RB-Nucleo/Examples/LICENSE.md']
     lic_dir = ROOT / 'sources' / 'licenses'
     lic_dir.mkdir(parents=True, exist_ok=True)
