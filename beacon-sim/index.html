@@ -8,7 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23142a40' cx='20' cy='20' r='20'/%3E%3Ccircle stroke='%2358e5bf' stroke-width='3' fill='none' cx='20' cy='20' r='13'/%3E%3Ccircle cx='12' cy='11' r='4' fill='white'/%3E%3C/svg%3E"
     />
-    <title>V5.1 · 珠走玉盘 · 光电信标仿真台</title>
+    <title>V5.2 · 珠走玉盘 · 光电信标仿真台</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -45,7 +45,7 @@
         </svg>
         <h1>珠走玉盘</h1>
         <span class="divider"></span><span class="subtitle">光电信标仿真台</span
-        ><span class="badge">V5.1 · 未标定</span>
+        ><span class="badge">V5.2 · 未标定</span>
       </div>
       <div class="row">
         <button class="entry" id="buildBtn">装配台</button
@@ -94,7 +94,7 @@
           <div><label>磁吸负荷</label><b id="load">0</b> %</div>
           <div><label>供电电压</label><b id="volt">11.4</b> V</div>
           <div><label>母线电流</label><b id="amps">0</b> A</div>
-          <div><label>累计丢包</label><b id="lost">0</b> 帧</div>
+          <div><label>累计丢帧</label><b id="lost">0</b> 帧</div>
           <div><label>漏灯次数</label><b id="miss">0</b> 次</div>
         </div>
         <div class="transport">
@@ -203,6 +203,7 @@
       <div id="diodes" hidden aria-label="八向光电读数"></div>
       <p id="visionCue"></p>
       <p id="visionReadings"></p>
+      <div id="headLive" class="headNote"></div>
       <div class="tools">
         <button id="visionRun" class="primary">开始仿真</button
         ><span class="muted">仅作观测，不向控制器发送场地真值</span>
@@ -245,13 +246,18 @@
       <div class="muted" id="reportName"></div>
       <div id="searchStats"></div>
       <div class="reportStats" id="stats"></div>
+      <div class="headNote" id="headStats"></div>
       <div class="title">
         <h2>全程曲线</h2>
         <select id="signal" aria-label="分析信号">
           <option value="speed">速度与指令 · m/s</option>
           <option value="slip">地面与内轮滑移 · m/s</option>
           <option value="load">磁吸负荷与限值 · %</option>
-          <option value="power">电池电流 · A</option>
+          <option value="power">动力电池电流 · A</option>
+          <option value="headV">头部最低电压与欠压线 · V</option>
+          <option value="headA">头部电流与峰值 · A</option>
+          <option value="headSoc">头部剩余电量 · %</option>
+          <option value="drops">处理与发送忙丢帧 · 帧</option>
           <option value="temp">双绕组温度 · °C</option>
           <option value="motorAmps">绕组电流 · A</option>
           <option value="drop">总压降与极化 · V</option>
@@ -300,8 +306,8 @@
       </div>
       <div class="seg" id="tabs">
         <button data-tab="batch" class="selected">批量试车</button
-        ><button data-tab="probePanel">越灯台架</button><button data-tab="fitPanel">数据标定</button
-        ><button data-tab="portPanel">主控联调</button>
+        ><button data-tab="headPanel">头部台架</button><button data-tab="probePanel">越灯台架</button
+        ><button data-tab="fitPanel">数据标定</button><button data-tab="portPanel">主控联调</button>
       </div>
       <section id="batch">
         <div class="title">
@@ -324,9 +330,35 @@
           自动试参按完赛数优先，再比较漏灯、均时。另用独立种子复测入选方案。
         </div>
         <div id="runs"></div>
+        <div id="batchHead" hidden></div>
         <div class="tools">
           <button id="loadBest" disabled>应用候选并复位</button><span id="choice" class="muted"></span>
         </div>
+      </section>
+      <section id="headPanel" hidden>
+        <div class="title">
+          <h2>头部台架</h2>
+          <span class="muted" id="headSetup"></span>
+        </div>
+        <p>
+          同一起点、同一颗头部电池。两种单摄预设共用一套硬件。可先试算，再做 2 秒独立测试，不改变主场记录。
+        </p>
+        <div id="headKnobs"></div>
+        <div class="tools">
+          <select id="headAction" aria-label="头部测试动作">
+            <option value="arc">起步 → 弧行 → 制动</option>
+            <option value="still">静止采集</option>
+          </select>
+          <button id="headRun" class="primary">测试 2 秒</button>
+          <button id="headReset">读回主场</button>
+          <button id="headCsv" disabled>导出 CSV</button>
+        </div>
+        <p id="headVerdict" role="status"></p>
+        <div id="headCards"></div>
+        <p>
+          需求按每路一个光斑估计，超过 100% 表示可能丢帧。测试按实际光斑数发包；统计到第 2
+          秒，未到达的帧不算丢失。应用方案将启用头部模型、切回自动追光并复位。
+        </p>
       </section>
       <section id="probePanel" hidden>
         <div class="title">
@@ -439,5 +471,6 @@
     <script src="editor.js"></script>
     <script src="workshop.js"></script>
     <script src="bench.js"></script>
+    <script src="headbench.js"></script>
   </body>
 </html>

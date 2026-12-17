@@ -164,6 +164,8 @@ const Studio = (() => {
     logs = [];
     candidate = null;
     $('runs').replaceChildren();
+    $('batchHead').replaceChildren();
+    $('batchHead').hidden = true;
     $('progress').value = 0;
     set(
       'batchTip',
@@ -223,6 +225,18 @@ const Studio = (() => {
       item.append(cell);
     }
     $('runs').append(item);
+    if ($('plan').value === 'search' && config.headPhysics) {
+      $('batchHead').hidden = false;
+      const line = document.createElement('div');
+      const label = document.createElement('b');
+      label.textContent = Searches[config.searchMode].name;
+      line.append(
+        label,
+        `头部 ${row.runningHead_g.toFixed(1)} g · 峰值磁吸 ${(100 * row.peakLoad).toFixed(1)}% · 平均时延 ${row.meanDelay_ms === null ? '—' : row.meanDelay_ms.toFixed(1) + ' ms'} · 双电池 ${row.combinedEnergyWh.toFixed(4)} Wh · 丢 ${row.dropped} 帧`,
+      );
+      line.title = dropText(row);
+      $('batchHead').append(line);
+    }
     $('runs').scrollTop = $('runs').scrollHeight;
     $('progress').value = logs.length;
     return row;

@@ -4,7 +4,7 @@
   dlg.id = 'workshop';
   dlg.className = 'lab4';
   dlg.innerHTML = `
-<div class="labHead"><strong><i>V5.1</i> 机械装配台</strong><div class="labBar"><button id="wsUndo" title="撤销 Ctrl Z">↶ 撤销</button><button id="wsRedo">↷ 重做</button><button id="wsDefault">样机</button><button id="wsEmpty">清空</button><button id="wsImport">导入</button><input id="wsFile" type="file" accept=".json" hidden><button id="wsExport">保存 JSON</button><button id="wsBom">BOM</button><button id="wsApply" class="primary">应用到赛场 ↗</button><button id="wsClose">关闭 ×</button></div></div>
+<div class="labHead"><strong><i>V5.2</i> 机械装配台</strong><div class="labBar"><button id="wsUndo" title="撤销 Ctrl Z">↶ 撤销</button><button id="wsRedo">↷ 重做</button><button id="wsDefault">样机</button><button id="wsEmpty">清空</button><button id="wsImport">导入</button><input id="wsFile" type="file" accept=".json" hidden><button id="wsExport">保存 JSON</button><button id="wsBom">BOM</button><button id="wsApply" class="primary">应用到赛场 ↗</button><button id="wsClose">关闭 ×</button></div></div>
 <div class="wsGrid"><section class="wsTree"><div class="labBar" id="wsTabs"><button data-tab="tree">总成</button><button data-tab="library">零件库</button><button data-tab="tools">工具</button></div><button id="wsSTL">＋ 添加 STL 零件</button><input hidden id="wsModel" type="file" accept=".stl"><input id="wsSearch" placeholder="查名称、规格或编号…" aria-label="搜索零件"><div id="wsList"></div></section>
 <section class="wsMiddle"><div class="labBar" id="wsGroups"><button data-gr="all">整车</button><button data-gr="head">头部</button><button data-gr="body">球内</button><button data-gr="shell">球壳</button><button data-gr="beacon">信标</button></div>
 <div id="wsView"><div id="wsLabel"></div><div id="wsCube"><button id="wsFit">适配</button><button id="wsFront">正视</button><button id="wsOver">俯视</button><button id="wsFocus">聚焦</button></div><div id="wsHint">拖动旋转 · 右键平移 · 滚轮缩放 · 单击选件</div></div>
@@ -78,15 +78,18 @@
     $('wsAlert').classList.toggle('labBad', bad);
   }
   function checked() {
-    const r = BuildSettings.check(a);
+    const r = BuildSettings.check(a, true);
     if (a.some((p) => p.mesh && !p.g)) r.notes.push('存在未填质量的 STL，按 0 g 估算');
     return r;
   }
   function stats() {
     const r = checked();
+    const extra = params.headPhysics && !r.issues.length
+      ? `\n选配 +${sim.hardware.addedG.toFixed(1)} g · 上场头部 ${(r.head + sim.hardware.addedG).toFixed(1)} g\n1S ${r.values.headCapacity} mAh · 力臂 ${r.values.magnetArm} mm\n处理 ${r.values.visionMs} ms/路 · ${r.values.linkKbps} kbit/s`
+      : '';
     set(
       'wsStats',
-      `整车 ${r.total.toFixed(1)} g · 头部 ${r.head.toFixed(1)} g\n壳 ${r.shell.toFixed(1)} g · 内架 ${r.body.toFixed(1)} g\n内架重心下偏 ${r.cg.toFixed(1)} mm${r.rig.magnets ? `\n横向偏心 ${r.cgRight.toFixed(1)} mm · 估高 ${r.height.toFixed(1)} mm\n磁吸 ${r.rig.magnets.length} 对 · 估算 ${r.values.magnet.toFixed(2)} N\n最大面隙 ${Math.max(...r.rig.magnets.map((m) => m.gap)).toFixed(1)} mm · 错位 ${Math.max(...r.rig.magnets.map((m) => m.offset)).toFixed(1)} mm` : ''}`,
+      `基础 ${r.total.toFixed(2)} g · 头部 ${r.head.toFixed(1)} g${extra}\n壳 ${r.shell.toFixed(1)} g · 内架 ${r.body.toFixed(1)} g\n内架重心下偏 ${r.cg.toFixed(1)} mm${r.rig.magnets ? `\n横向偏心 ${r.cgRight.toFixed(1)} mm · 估高 ${r.height.toFixed(1)} mm\n磁吸 ${r.rig.magnets.length} 对 · 估算 ${r.values.magnet.toFixed(2)} N\n最大面隙 ${Math.max(...r.rig.magnets.map((m) => m.gap)).toFixed(1)} mm · 错位 ${Math.max(...r.rig.magnets.map((m) => m.offset)).toFixed(1)} mm` : ''}`,
     );
     notify(r.issues.join('；') || r.notes.join('；') || '可进入双轮仿真 · 非官方车检', !!r.issues.length);
     $('wsUndo').disabled = !past.length;
@@ -805,6 +808,11 @@
         p.group === 'beacon' ? 7 : 1,
       ]),
     ];
+    if (params.headPhysics && (sim.hardware.ring || sim.hardware.cameras > 1)) {
+      const ring = sim.hardware.ring;
+      rows.push(['选配', '头部', ring ? '八向光电环' : '增设镜组', '等效负载 · 非草稿实体',
+        ring ? params.ringG : params.extraCameraG, ...Array(9).fill(''), ring ? 1 : sim.hardware.cameras - 1]);
+    }
     download(
       rows.map((row) => row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(',')).join('\r\n'),
       'text/csv',

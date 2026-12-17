@@ -303,6 +303,44 @@
    "note": "FreeRTOS 创建两个任务并交替运行，最经典的入门工程。"
   },
   {
+   "target": "stm32-hal",
+   "topic": "eeprom-emul",
+   "repo": "STMicroelectronics/STM32CubeF1",
+   "commit": "00d2a981b48948ac03d3fc7cd4940eeb5414cc5a",
+   "project_path": "Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation",
+   "project_url": "https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation",
+   "files": [
+    {
+     "name": "main.c",
+     "path": "examples/stm32-hal/eeprom-emul/main.c",
+     "upstream_path": "Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Src/main.c",
+     "bytes": 6139,
+     "sha256": "ad8e1b5860c30ba66ad8dc92303939c50309f76456fb4f6f9aba95b1b1d501c1",
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Src/main.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Src/main.c"
+    },
+    {
+     "name": "eeprom.c",
+     "path": "examples/stm32-hal/eeprom-emul/eeprom.c",
+     "upstream_path": "Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Src/eeprom.c",
+     "bytes": 23235,
+     "sha256": "a558dc309db7f20b15d72bd83eccedbfb1344519388433c18e04b693a82be213",
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Src/eeprom.c",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Src/eeprom.c"
+    },
+    {
+     "name": "eeprom.h",
+     "path": "examples/stm32-hal/eeprom-emul/eeprom.h",
+     "upstream_path": "Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Inc/eeprom.h",
+     "bytes": 14177,
+     "sha256": "b417801b926ffe706d2b7d0cd0b4b893fbe82a1fe8f9f183e3dd0f835ad8e7f1",
+     "url": "https://raw.githubusercontent.com/STMicroelectronics/STM32CubeF1/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Inc/eeprom.h",
+     "blob_url": "https://github.com/STMicroelectronics/STM32CubeF1/blob/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a/Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation/Inc/eeprom.h"
+    }
+   ],
+   "note": "官方 EEPROM 模拟：用 Flash 页模拟 EEPROM，掉电后参数可恢复；带磨损均衡与掉电保护思路。"
+  },
+  {
    "target": "ti-mspm0",
    "topic": "led",
    "repo": "TexasInstruments/mspm0-sdk",

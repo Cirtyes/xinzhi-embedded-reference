@@ -151,6 +151,12 @@ const Plant = (() => {
       Iyaw = cart * 0.0058;
     board.command(s, speed, turn);
     const dt = p.dt / 5;
+    // Report extrema for this control interval, even if a burst starts and
+    // ends between two 200 Hz samples.
+    if (p.headPhysics && !s.headCell.cutoff) {
+      s.headCell.windowMinV = Infinity;
+      s.headCell.windowPeakA = 0;
+    }
     for (let sub = 0; sub < 5; sub++) {
       const sn = Math.sin(s.yaw),
         cs = Math.cos(s.yaw);
@@ -256,15 +262,19 @@ const Plant = (() => {
       // opposite torque to the carriage, not to the rolling shell.
       const yawAcc = (480 * yawError - 36 * s.headRate) * hw.yawScale;
       s.headRate += dt * yawAcc;
-      if (p.headPhysics) s.omega -= dt*hw.inertia*yawAcc/Iyaw;
+      if (p.headPhysics) s.omega -= (dt * hw.inertia * yawAcc) / Iyaw;
       s.headYaw += dt * s.headRate;
-      const spring = (580 * (-s.pitch - s.tilt) - 37 * s.tiltRate)*hw.pitchScale;
+      const spring = (580 * (-s.pitch - s.tilt) - 37 * s.tiltRate) * hw.pitchScale;
       s.tiltRate += dt * (spring - along / R);
       s.tilt += dt * s.tiltRate;
       // RMS tangential demand across a symmetric ring of magnets; yaw torque
       // has a different direction at each pole, so it cannot cancel lateral force.
       const shear = p.headPhysics
-        ? Math.hypot(hw.headKg*R*spring,hw.headKg*across,hw.inertia*yawAcc/p.magnetArm*1000)
+        ? Math.hypot(
+            hw.headKg * R * spring,
+            hw.headKg * across,
+            ((hw.inertia * yawAcc) / p.magnetArm) * 1000,
+          )
         : p.headMass * Math.hypot(R * spring, across + 0.04 * yawAcc);
       const pull = hw.headKg * Math.max(0, -g - s.az + R * s.tiltRate * s.tiltRate);
       s.headLoad = Math.hypot(shear / p.magnet, pull / (p.magnet * 2.5));

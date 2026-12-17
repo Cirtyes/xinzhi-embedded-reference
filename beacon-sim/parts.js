@@ -161,7 +161,11 @@ const Parts = (() => {
     [34, 19, 6],
     10,
     '1S 350|1S 250|1S 500',
-    [],
+    [
+      { headCapacity: 350, headR: 0.16 },
+      { headCapacity: 250, headR: 0.22 },
+      { headCapacity: 500, headR: 0.12 },
+    ],
     [null, [28, 18, 6], [38, 22, 7]],
   );
   add(
@@ -187,9 +191,9 @@ const Parts = (() => {
     [null, [6, 6, 6], [10, 10, 10]],
   );
   add('camera', '图像模组', 'camera', green, [24, 20, 5], 5, '灰度全局快门|灰度卷帘|高速单色', [
-    { noise: 7, fps: 25, readoutMs: 0 },
-    { noise: 12, fps: 25, readoutMs: 16, color: blue },
-    { noise: 4, fps: 50, readoutMs: 0, color: black },
+    { noise: 7, fps: 25, readoutMs: 0, cameraW: 0.3 },
+    { noise: 12, fps: 25, readoutMs: 16, color: blue, cameraW: 0.2 },
+    { noise: 4, fps: 50, readoutMs: 0, color: black, cameraW: 0.45 },
   ]);
   add(
     'lens',
@@ -223,9 +227,9 @@ const Parts = (() => {
     [{}, { color: blue }, { color: black }, { color: '#17785d', rt1180: true }],
   );
   add('vision', '视觉处理板', 'board', blue, [38, 26, 1.6], 6, 'M7 类|双核 RISC-V 类|端侧视觉模组', [
-    {},
-    { color: green },
-    { color: black },
+    { visionMs: 3, visionW: 0.65 },
+    { visionMs: 4, visionW: 0.55, color: green },
+    { visionMs: 1.5, visionW: 1, color: black },
   ]);
   add(
     'radio',
@@ -235,7 +239,11 @@ const Parts = (() => {
     [22, 13, 1.6],
     2,
     '2.4 G · 40 ms|低延迟 · 15 ms|低功耗 · 65 ms',
-    [{ latency: 40 }, { latency: 15, color: green }, { latency: 65, color: blue }],
+    [
+      { latency: 40, linkKbps: 250 },
+      { latency: 15, linkKbps: 1000, color: green },
+      { latency: 65, linkKbps: 125, color: blue },
+    ],
   );
   add(
     'imu',
@@ -557,6 +565,22 @@ const Parts = (() => {
       return { id, k, i, group, name, pos, rot, d, g, color, ...(p.mesh ? { mesh: p.mesh } : {}) };
     });
   }
+  // Squared distance averaged over the part, about the head's vertical axis.
+  // Thin hemispherical cover and circular plate/rim; otherwise a rotated solid box.
+  function radialMoment(p) {
+    const [x, y] = p.pos,
+      [w, d, h] = p.d;
+    const [rx, ry] = p.rot.map((deg) => (deg * Math.PI) / 180);
+    const z = [-Math.sin(ry), Math.cos(ry) * Math.sin(rx), Math.cos(ry) * Math.cos(rx)];
+    const axis = (w * w) / 4;
+    let self;
+    if (!p.mesh && p.k === 'hood') self = (2 * axis) / 3;
+    else if (!p.mesh && ['disk', 'ring', 'magnet'].includes(p.k)) {
+      const transverse = axis / (p.k === 'ring' ? 2 : 4);
+      self = transverse * (1 + z[2] ** 2) + ((h * h) / 12) * (1 - z[2] ** 2);
+    } else self = [w, d, h].reduce((sum, n, i) => sum + (n * n * (1 - z[i] ** 2)) / 12, 0);
+    return p.g * (x * x + y * y + self);
+  }
   function inspect(a) {
     const inGroup = (g) => a.filter((p) => p.group === g),
       mass = (g) => inGroup(g).reduce((s, p) => s + p.g, 0);
@@ -673,6 +697,12 @@ const Parts = (() => {
         return true;
       });
     const magnet = rig.magnets.reduce((sum, m) => sum + m.force, 0);
+    const magnetArm =
+      rig.magnets.reduce((sum, m) => {
+        const [x, y] = upper.find((p) => p.id === m.a).pos;
+        return sum + m.force * Math.hypot(x, y);
+      }, 0) / (magnet || 1);
+    if (magnetArm < 5) notes.push('磁块靠近中心，抗扭力臂很小（按至少 1 mm 估算）');
     if (rig.magnets.some((m) => m.gap < 3)) issues.push('配对磁块面间距小于假设壳厚 3 mm');
     if (magnet < 0.15) issues.push('有效磁吸不足，检查磁块间距、偏心及方向');
     if (paired.size !== upper.length + lower.length) notes.push('未配对磁块不计入抗剪力');
@@ -686,6 +716,11 @@ const Parts = (() => {
     if (rad > 135 || result.height > 350) notes.push('超出编辑稿标称尺寸，请复核公差和实物包络');
     if (result.height > 370) notes.push('估算高度超过 370 mm');
     if (Math.abs(result.cgRight) > track * 0.1) notes.push('内架横向偏载明显，检查配重');
+    const vision = get('vision', 'head').length ? v('vision', 'head') : catalog.vision.variants[0];
+    if (!get('vision', 'head').length) notes.push('未安装独立视觉板，按基础处理参数估算');
+    const headRadius = get('hood', 'head')[0].d[0] / 2;
+    const headInertiaPct =
+      (100 * inGroup('head').reduce((sum, p) => sum + radialMoment(p), 0)) / (head * headRadius ** 2);
     const motor = v('motor'),
       battery = v('battery');
     result.values = {
@@ -695,10 +730,18 @@ const Parts = (() => {
       cg: cg / 1000,
       cgRight: result.cgRight,
       radius: rad / 1000,
-      headRadius: get('hood', 'head')[0].d[0] / 2000,
+      headRadius: headRadius / 1000,
+      headInertiaPct,
       track: track / 1000,
       wheel: l.d[1] / 2000,
       magnet,
+      magnetArm: Math.max(1, magnetArm),
+      headCapacity: v('cell', 'head').headCapacity,
+      headR: v('cell', 'head').headR,
+      cameraW: v('camera', 'head').cameraW,
+      visionMs: vision.visionMs,
+      visionW: vision.visionW,
+      linkKbps: Math.min(v('radio').linkKbps, v('radio', 'head').linkKbps),
       tire: v('wheel').tire,
       friction: v('ball', 'shell').friction,
       ke: motor.ke * v('gear').ratio,

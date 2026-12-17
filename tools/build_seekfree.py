@@ -64,6 +64,7 @@ TARGETS = [
             ('oled', r'^Example/Motherboard_Demo/E5_display/E5_01_oled_display_demo$', None),
             ('motor', r'^Example/Motherboard_Demo/E3_motor/E3_01_hip4082_single_motor_contro_demo$', None),
             ('camera', r'^Example/Motherboard_Demo/E8_camera/E8_01_ov7725_seekfree_assistant_demo$', None),
+            ('flash', r'^Example/Coreboard_Demo/E08_flash_demo$', None),
         ],
     },
 ]

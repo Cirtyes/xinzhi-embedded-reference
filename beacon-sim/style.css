@@ -2067,6 +2067,121 @@ header .row button {
 #visionReadings {
   margin: 8px 0;
 }
+.headNote,
+#batchHead {
+  color: #bbcbde;
+  font-size: 12px;
+  line-height: 1.8;
+  background: #0d151f;
+  border-left: 3px solid #367a72;
+  padding: 9px 12px;
+  margin: 10px 0 14px;
+  border-radius: 4px;
+  white-space: pre-line;
+}
+#headPreview {
+  grid-column: 1/-1;
+  margin-bottom: 0;
+}
+#batchHead b {
+  display: inline-block;
+  min-width: 154px;
+  color: var(--mint);
+}
+#headKnobs,
+#headCards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 12px;
+  color: var(--muted);
+}
+#headKnobs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#headKnobs input {
+  display: block;
+  width: 100%;
+  padding: 7px;
+  margin: 5px 0 2px;
+  border-radius: 5px;
+  border: 1px solid #354351;
+  color: var(--text);
+  background: #0c151e;
+  font:
+    16px Consolas,
+    monospace;
+}
+#headKnobs input:invalid {
+  border-color: #ff996b;
+}
+#headCards > div {
+  background: #0d151f;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#headCards > .mounted {
+  border-color: #367a72;
+}
+#headCards strong {
+  font-size: 14px;
+  color: var(--mint);
+  margin-bottom: 5px;
+}
+#headCards > div > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  align-items: center;
+}
+#headCards b {
+  text-align: right;
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+#headCards button {
+  margin-top: auto;
+  transform: translateY(4px);
+}
+#headCards meter {
+  width: 100%;
+  height: 9px;
+}
+#headCards meter::-webkit-meter-bar {
+  background: #263442;
+  border: 0;
+}
+#headCards meter::-webkit-meter-optimum-value {
+  background: #58e5bf;
+}
+#headCards meter.over::-webkit-meter-optimum-value {
+  background: #ff996b;
+}
+#headCards .over,
+.headNote.over {
+  color: #ff996b;
+}
+@media (max-width: 760px) {
+  #headKnobs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #headCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #headCards > div {
+    gap: 4px;
+  }
+  #batchHead b {
+    display: block;
+    margin-top: 4px;
+  }
+}
 #visionDialog .muted {
   font-size: 12px;
 }

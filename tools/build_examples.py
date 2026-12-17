@@ -145,12 +145,17 @@ def main():
         ('wwdg', f'{p1}/WWDG/WWDG_Example', '窗口看门狗：喂狗太早或太晚都会复位。'),
         ('freertos', 'Projects/STM32F103RB-Nucleo/Applications/FreeRTOS/FreeRTOS_ThreadCreation',
          'FreeRTOS 创建两个任务并交替运行，最经典的入门工程。'),
+        ('eeprom-emul', 'Projects/STM32F103RB-Nucleo/Applications/EEPROM/EEPROM_Emulation',
+         '官方 EEPROM 模拟：用 Flash 页模拟 EEPROM，掉电后参数可恢复；带磨损均衡与掉电保护思路。'),
     ]
     for topic, path, note in extras:
-        add('stm32-hal', topic, STM_REPO, c1s, path,
-            [f'{path}/Src/main.c', f'{path}/Inc/main.h',
-             f'{path}/Inc/FreeRTOSConfig.h'],
-            note=note, optional=(f'{path}/Inc/FreeRTOSConfig.h',))
+        if topic == 'eeprom-emul':
+            files = [f'{path}/Src/main.c', f'{path}/Src/eeprom.c', f'{path}/Inc/eeprom.h']
+            optional = tuple(files[1:])
+        else:
+            files = [f'{path}/Src/main.c', f'{path}/Inc/main.h', f'{path}/Inc/FreeRTOSConfig.h']
+            optional = (f'{path}/Inc/FreeRTOSConfig.h',)
+        add('stm32-hal', topic, STM_REPO, c1s, path, files, note=note, optional=optional)
 
     tib = 'examples/nortos/LP_MSPM0G3507/driverlib'
     for topic, name in [('led', 'gpio_toggle_output'),

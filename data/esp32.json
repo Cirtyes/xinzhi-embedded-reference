@@ -481,6 +481,53 @@
      "text": "# This file was generated using idf.py save-defconfig. It can be edited manually.\n# Espressif IoT Development Framework (ESP-IDF) Project Minimal Configuration\n#\nCONFIG_LV_CONF_SKIP=y\nCONFIG_LV_USE_OBSERVER=y\nCONFIG_LV_USE_SYSMON=y\n"
     }
    ]
+  },
+  {
+   "topic": "nvs",
+   "root": "examples/storage/nvs/nvs_rw_value",
+   "tree": [
+    "CMakeLists.txt",
+    "README.md",
+    "main/CMakeLists.txt",
+    "main/nvs_value_example_main.c",
+    "pytest_nvs_rw_value.py",
+    "sdkconfig.ci"
+   ],
+   "files": [
+    {
+     "name": "main__CMakeLists.txt",
+     "rel": "main/CMakeLists.txt",
+     "path": "examples/esp32/nvs/main__CMakeLists.txt",
+     "upstream_path": "examples/storage/nvs/nvs_rw_value/main/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/storage/nvs/nvs_rw_value/main/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/storage/nvs/nvs_rw_value/main/CMakeLists.txt",
+     "bytes": 143,
+     "sha256": "188c27c4d29678e376fe04ed39f420c7c4e3287da1f557cb37213b67faa0a661",
+     "text": "idf_component_register(SRCS \"nvs_value_example_main.c\"\n                       PRIV_REQUIRES nvs_flash\n                       INCLUDE_DIRS \".\")\n"
+    },
+    {
+     "name": "main__nvs_value_example_main.c",
+     "rel": "main/nvs_value_example_main.c",
+     "path": "examples/esp32/nvs/main__nvs_value_example_main.c",
+     "upstream_path": "examples/storage/nvs/nvs_rw_value/main/nvs_value_example_main.c",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/storage/nvs/nvs_rw_value/main/nvs_value_example_main.c",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/storage/nvs/nvs_rw_value/main/nvs_value_example_main.c",
+     "bytes": 4888,
+     "sha256": "ecaa14df2632d48fe570db6314201e6c3320bcdd359c66862f30b54102f43fee",
+     "text": "/*\n * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Unlicense OR CC0-1.0\n */\n/* Non-Volatile Storage (NVS) Read and Write a Value - Example\n\n   For other examples please check:\n   https://github.com/espressif/esp-idf/tree/master/examples\n\n   This example code is in the Public Domain (or CC0 licensed, at your option.)\n\n   Unless required by applicable law or agreed to in writing, this\n   software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR\n   CONDITIONS OF ANY KIND, either express or implied.\n*/\n#include <stdio.h>\n#include <inttypes.h>\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n#include \"esp_system.h\"\n#include \"esp_log.h\"\n#include \"nvs_flash.h\"\n#include \"nvs.h\"\n\nstatic const char *TAG = \"nvs_example\";\n\ntypedef struct {\n    nvs_type_t type;\n    const char *str;\n} type_str_pair_t;\n\nstatic const type_str_pair_t type_str_pair[] = {\n    { NVS_TYPE_I8, \"i8\" },\n    { NVS_TYPE_U8, \"u8\" },\n    { NVS_TYPE_U16, \"u16\" },\n    { NVS_TYPE_I16, \"i16\" },\n    { NVS_TYPE_U32, \"u32\" },\n    { NVS_TYPE_I32, \"i32\" },\n    { NVS_TYPE_U64, \"u64\" },\n    { NVS_TYPE_I64, \"i64\" },\n    { NVS_TYPE_STR, \"str\" },\n    { NVS_TYPE_BLOB, \"blob\" },\n    { NVS_TYPE_ANY, \"any\" },\n};\n\nstatic const size_t TYPE_STR_PAIR_SIZE = sizeof(type_str_pair) / sizeof(type_str_pair[0]);\n\nstatic const char *type_to_str(nvs_type_t type)\n{\n    for (int i = 0; i < TYPE_STR_PAIR_SIZE; i++) {\n        const type_str_pair_t *p = &type_str_pair[i];\n        if (p->type == type) {\n            return  p->str;\n        }\n    }\n\n    return \"Unknown\";\n}\n\nvoid app_main(void)\n{\n    // Initialize NVS\n    esp_err_t err = nvs_flash_init();\n    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {\n        // NVS partition was truncated and needs to be erased\n        // Retry nvs_flash_init\n        ESP_ERROR_CHECK(nvs_flash_erase());\n        err = nvs_flash_init();\n    }\n    ESP_ERROR_CHECK(err);\n\n    // Open NVS handle\n    ESP_LOGI(TAG, \"\\nOpening Non-Volatile Storage (NVS) handle...\");\n    nvs_handle_t my_handle;\n    err = nvs_open(\"storage\", NVS_READWRITE, &my_handle);\n    if (err != ESP_OK) {\n        ESP_LOGE(TAG, \"Error (%s) opening NVS handle!\", esp_err_to_name(err));\n        return;\n    }\n\n    // Store and read an integer value\n    int32_t counter = 42;\n    ESP_LOGI(TAG, \"\\nWriting counter to NVS...\");\n    err = nvs_set_i32(my_handle, \"counter\", counter);\n    if (err != ESP_OK) {\n        ESP_LOGE(TAG, \"Failed to write counter!\");\n    }\n\n    // Read back the value\n    int32_t read_counter = 0;\n    ESP_LOGI(TAG, \"\\nReading counter from NVS...\");\n    err = nvs_get_i32(my_handle, \"counter\", &read_counter);\n    switch (err) {\n        case ESP_OK:\n            ESP_LOGI(TAG, \"Read counter = %\" PRIu32, read_counter);\n            break;\n        case ESP_ERR_NVS_NOT_FOUND:\n            ESP_LOGW(TAG, \"The value is not initialized yet!\");\n            break;\n        default:\n            ESP_LOGE(TAG, \"Error (%s) reading!\", esp_err_to_name(err));\n    }\n\n    // Store and read a string\n    ESP_LOGI(TAG, \"\\nWriting string to NVS...\");\n    err = nvs_set_str(my_handle, \"message\", \"Hello from NVS!\");\n    if (err != ESP_OK) {\n        ESP_LOGE(TAG, \"Failed to write string!\");\n    }\n\n    // Read back the string\n    size_t required_size = 0;\n    ESP_LOGI(TAG, \"\\nReading string from NVS...\");\n    err = nvs_get_str(my_handle, \"message\", NULL, &required_size);\n    if (err == ESP_OK) {\n        char* message = malloc(required_size);\n        err = nvs_get_str(my_handle, \"message\", message, &required_size);\n        if (err == ESP_OK) {\n            ESP_LOGI(TAG, \"Read string: %s\", message);\n        }\n        free(message);\n    }\n\n    // Find keys in NVS\n    ESP_LOGI(TAG, \"\\nFinding keys in NVS...\");\n    nvs_iterator_t it = NULL;\n    esp_err_t res = nvs_entry_find(\"nvs\", \"storage\", NVS_TYPE_ANY, &it);\n    while(res == ESP_OK) {\n        nvs_entry_info_t info;\n        nvs_entry_info(it, &info);\n        const char *type_str =  type_to_str(info.type);\n        ESP_LOGI(TAG, \"Key: '%s', Type: %s\", info.key, type_str);\n        res = nvs_entry_next(&it);\n    }\n    nvs_release_iterator(it);\n\n    // Delete a key from NVS\n    ESP_LOGI(TAG, \"\\nDeleting key from NVS...\");\n    err = nvs_erase_key(my_handle, \"counter\");\n    if (err != ESP_OK) {\n        ESP_LOGE(TAG, \"Failed to erase key!\");\n    }\n\n    // Commit changes\n    // After setting any values, nvs_commit() must be called to ensure changes are written\n    // to flash storage. Implementations may write to storage at other times,\n    // but this is not guaranteed.\n    ESP_LOGI(TAG, \"\\nCommitting updates in NVS...\");\n    err = nvs_commit(my_handle);\n    if (err != ESP_OK) {\n        ESP_LOGE(TAG, \"Failed to commit NVS changes!\");\n    }\n\n    // Close\n    nvs_close(my_handle);\n    ESP_LOGI(TAG, \"NVS handle closed.\");\n\n    ESP_LOGI(TAG, \"Returned to app_main\");\n\n}\n"
+    },
+    {
+     "name": "CMakeLists.txt",
+     "rel": "CMakeLists.txt",
+     "path": "examples/esp32/nvs/CMakeLists.txt",
+     "upstream_path": "examples/storage/nvs/nvs_rw_value/CMakeLists.txt",
+     "url": "https://raw.githubusercontent.com/espressif/esp-idf/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/storage/nvs/nvs_rw_value/CMakeLists.txt",
+     "blob_url": "https://github.com/espressif/esp-idf/blob/63cfb033de58a1436ca6311704ac0d6b4269fe99/examples/storage/nvs/nvs_rw_value/CMakeLists.txt",
+     "bytes": 371,
+     "sha256": "8e823e61ba11fba704724028530110061d1c3a8902fa3ebae1823cb9cb071320",
+     "text": "# The following lines of boilerplate have to be in your project's CMakeLists\n# in this exact order for cmake to work correctly\ncmake_minimum_required(VERSION 3.22)\n\ninclude($ENV{IDF_PATH}/tools/cmake/project.cmake)\n# \"Trim\" the build. Include the minimal set of components, main, and anything it depends on.\nidf_build_set_property(MINIMAL_BUILD ON)\nproject(nvs_rw_value)\n"
+    }
+   ]
   }
  ]
 }

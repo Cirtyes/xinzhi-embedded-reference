@@ -694,6 +694,29 @@ window.KNOWLEDGE = {
       pitfalls: ['光照不均时阈值失效，需要自适应阈值或曝光控制。', '圆环、岔路口容易被误判为弯道，需要专门的入口检测。'],
       algo: 'pvc',
       related: { target: 'vision', topic: 'pvc' }
+    },
+    {
+      id: 'powerfail-save',
+      cat: 'system',
+      title: '掉电保存与恢复',
+      en: 'Power-Fail Safe Storage',
+      tags: ['Flash', 'EEPROM', '掉电', 'CRC', '双缓冲'],
+      brief: '把关键数据写到 Flash / EEPROM / NVS，用「双缓冲 + 序号 + CRC」保证任何时刻断电都能读回上一份完整数据。',
+      detail: [
+        '核心冲突：写 Flash/EEPROM 需要时间，写到一半断电就会留下半截数据。解决思路是永远保留上一份完整数据，新数据写成功并校验通过后才生效。',
+        '双缓冲：A/B 两个槽轮流写，每条记录带序号 seq 和 CRC16。上电时两槽都读，CRC 对且 seq 最大的那份就是最新有效数据。',
+        '也可以做追加日志：一页页顺序写记录，写满整页再擦除最旧的一页；或者三阶段写入（写数据→校验→写完成标志），读到没完成标志的记录就丢弃。',
+        '存储介质选择：STM32 用片内 Flash 末页模拟 EEPROM（官方 EEPROM_Emulation）；ESP32 用 NVS 分区；STC 与逐飞用片内 EEPROM/Flash 例程；也可用 RTC 备份寄存器记录「上次是否掉电」。',
+        '参赛常用数据：PID 参数、圈数/里程、传感器零偏校准值、赛道选择、掉电前的位置。写入要“事件驱动”（参数变化时才写），不要每个控制周期都写，否则很快写坏 Flash。'
+      ],
+      board: '重要数据写两份、带校验：断电时至少有一份是完整的，上电挑最新的那一份用。',
+      pitfalls: [
+        '只写一份且不做校验：写一半断电后上电读到乱码。',
+        '每周期都写 Flash：寿命很快耗尽，还阻塞控制循环。',
+        '写完不校验、上电不验证序号，恢复的是旧数据却以为是新的。'
+      ],
+      algo: 'powerfail-save',
+      related: { target: 'stm32-hal', topic: 'eeprom-emul' }
     }
   ]
 };

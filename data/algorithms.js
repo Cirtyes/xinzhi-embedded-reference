@@ -392,5 +392,38 @@ window.ALGOS = [
       { name: '前瞻', value: '近处到远处', note: '决定入弯时机' }
     ],
     caveat: null
+  },
+  {
+    id: 'powerfail-save',
+    title: '掉电保存与恢复',
+    sub: '双缓冲 + 序号 + CRC：任何时刻断电都能读回上一份完整数据',
+    tags: ['Flash', 'EEPROM', '掉电', 'CRC'],
+    links: [{ target: 'stm32-hal', topic: 'eeprom-emul' }, { target: 'esp32', topic: 'nvs' }],
+    formulas: [
+      { label: '记录结构', expr: 'record = { seq , data[N] , crc16 }' },
+      { label: '写入位置', expr: 'slot = seq % 2（双缓冲轮流写）' },
+      { label: '上电选择', expr: '取 CRC 正确且 seq 最大的那份' },
+      { label: '重启判断', expr: '读到的 seq 比内存里大 → 曾掉电重启' }
+    ],
+    principles: [
+      '最怕写一半断电：所以先用双缓冲（A/B 两份）或「追加日志」方式写，写完并校验通过后才算有效；旧的一份永远保留到新的一份写完。',
+      '每条记录带序号和 CRC：上电时两份都读出来，CRC 对且序号大的就是最新有效数据；另一份作废。写新数据时先擦/写旧槽，再写新槽。',
+      '更保险的是三阶段写入：写数据 → 校验 → 写完成标志；读到没完成标志的记录就丢弃。Flash/EEPROM 有擦写寿命，要避免频繁写同一地址，动态换址或加磨损均衡。',
+      '存储位置：STM32 用片内 Flash 末页模拟 EEPROM（官方 EEPROM_Emulation）；ESP32 用 NVS 分区；STC/逐飞直接用片内 EEPROM/Flash 例程；也可以存到 RTC 备份寄存器（不断电域）记「上次掉电」状态。',
+      '参赛常用：保存 PID 参数、圈数/里程、校准零偏、赛道选择、掉电前位置；上电读回后继续跑，而不是从头开始。外置 24C02 等 EEPROM 也可，但要注意写入时序与 5ms 写周期。'
+    ],
+    steps: [
+      '定好要保存的结构（字段固定、长度固定、带版本号）。',
+      '选存储介质：Flash 模拟 EEPROM / 片内 EEPROM / NVS / 外部 EEPROM。',
+      '实现双缓冲写入 + CRC 校验；上电读取两份，选最新有效的一份。',
+      '写参数后回读校验；关键动作前先落盘，再执行。'
+    ],
+    params: [
+      { name: '双缓冲', value: '2 个槽', note: '任一时刻断电至少有一份完整' },
+      { name: '校验', value: 'CRC16 / 和校验', note: '检测写一半的脏数据' },
+      { name: '磨损均衡', value: '按页轮换', note: 'Flash 擦写约 1 万次量级' },
+      { name: '写入时机', value: '参数变化时', note: '不要每周期都写' }
+    ],
+    caveat: '具体读写 API 以各芯片官方例程为准；本站收录的 STM32 EEPROM_Emulation、ESP-IDF NVS、逐飞 Flash 例程都是官方实现。'
   }
 ];

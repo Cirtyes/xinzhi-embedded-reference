@@ -8,7 +8,7 @@ function timestamp(s) {
   const n = Math.round(s * 100);
   return `${pad(Math.floor(n / 6000))}:${pad(Math.floor(n / 100) % 60)}.${pad(n % 100)}`;
 }
-const initialAssembly = BuildSettings.check(Parts.preset());
+const initialAssembly = BuildSettings.check(Parts.preset(), true);
 const buildOptions = { rig: initialAssembly.rig };
 let scene;
 try {
@@ -129,13 +129,23 @@ function vision(s) {
     });
   set(
     'visionCue',
-    `接收方位：${receivedLabel(s)} · ${s.phase}${s.config.searchMode === 2 ? ' · 八路 ADC 0–4095' : ''}${s.config.searchMode >= 2 ? ' · 虚拟扩展，不计额外质量与功耗' : ''}`,
+    `接收方位：${receivedLabel(s)} · ${s.phase}${s.config.searchMode === 2 ? ' · 八路 ADC 0–4095' : ''}`,
   );
   set(
     'visionReadings',
-    `${timestamp(s.time)} · 曝光 ${s.config.exposure} ms · ${s.config.readoutMs ? `卷帘 ${s.config.readoutMs} ms` : '全局快门'} · ${stale ? '图像未到或已过期' : `前摄收到 ${Math.min(16, s.received.length)} 个光斑 · 帧龄 ${age} ms`} · 丢包 ${s.dropped}/${s.frames}`,
+    `${timestamp(s.time)} · 曝光 ${s.config.exposure} ms · ${s.config.readoutMs ? `卷帘 ${s.config.readoutMs} ms` : '全局快门'} · ${stale ? '图像未到或已过期' : `前摄收到 ${Math.min(16, s.received.length)} 个光斑 · 帧龄 ${age} ms`} · 丢帧 ${s.dropped}/${s.frames}`,
+  );
+  const h = s.headCell;
+  set(
+    'headLive',
+    s.config.headPhysics
+      ? `头部 ${(s.hardware.headKg * 1000).toFixed(1)} g · ${h.voltage.toFixed(2)} V / ${h.current.toFixed(2)} A · 剩余 ${(100 * h.soc).toFixed(1)}% · 单组处理 ${s.hardware.computeMs.toFixed(1)} ms · 最近发包 ${h.lastBytes} B\n${dropText(h)}`
+      : '旧版对照 · 不计传感器增重、处理、传输与独立供电',
   );
   set('visionRun', $('run').querySelector('span').textContent);
+}
+function dropText(h) {
+  return `丢帧：处理忙 ${h.cpuDrops} · 发送忙 ${h.txDrops} · 无线丢包 ${h.radioDrops} · 另丢弃乱序 ${h.outOfOrder}`;
 }
 $('feed').onclick = () => {
   $('visionDialog').showModal();
@@ -158,7 +168,7 @@ let countdownEnd = 0,
   playing = false,
   mode = 'js',
   view = 'orbit',
-  params = { ...Model, ...initialAssembly.values, searchMode: 1 },
+  params = { ...Model, ...initialAssembly.values, searchMode: 1, headPhysics: 1 },
   dirty = true,
   lastTime = 0,
   debt = 0,
@@ -219,7 +229,12 @@ function reset() {
     const label = params.single ? ['短序', '长序'] : ['预赛', '决赛'];
     option.text = `${label[i < 3 ? 0 : 1]} ${(i % 3) + 1} · ${i < 3 ? 14 : 20} 灯`;
   }
-  set('frequency', `320 × 180 · ${params.fps} Hz`);
+  set(
+    'frequency',
+    `${params.headPhysics ? `${(sim.hardware.headKg * 1000).toFixed(1)} g` : '旧版'} · ${params.fps} Hz`,
+  );
+  $('frequency').title =
+    `每路 320 × 180 · ${sim.hardware.cameras} 路相机${sim.hardware.ring ? ' + 八向光电' : ''}`;
   $('pairs').classList.toggle('single', !!params.single);
   $('pairs').style.setProperty('--count', params.single ? sim.pairs.length / 2 : sim.pairs.length);
   debt = 0;
@@ -330,6 +345,12 @@ for (const [title, items] of groups) {
   const h = document.createElement('h3');
   h.textContent = title;
   $('sliders').append(h);
+  if (items[0][0] === 'headPhysics') {
+    const hint = document.createElement('div');
+    hint.id = 'headPreview';
+    hint.className = 'headNote';
+    $('sliders').append(hint);
+  }
   for (const [key, label, min, max, step, unit] of items) {
     const wrap = document.createElement('label');
     wrap.textContent = label;
@@ -344,17 +365,35 @@ for (const [title, items] of groups) {
             : '双灯练习'
           : key === 'searchMode'
             ? Searches[+input.value].name
-            : input.value + unit);
+            : key === 'headPhysics'
+              ? +input.value
+                ? '启用'
+                : '旧版对照'
+              : input.value + unit);
     wrap.append(out, input);
     $('sliders').append(wrap);
   }
 }
+function previewHead() {
+  const p = Object.fromEntries(settings.map(([key]) => [key, +$('param-' + key).value]));
+  const hw = HeadUnit.preview(p);
+  const warnings = [hw.cpu > 1 ? '算力不足' : '', hw.air > 1 ? '链路可能拥堵' : ''].filter(Boolean);
+  $('headPreview').classList.toggle('over', !!warnings.length);
+  set(
+    'headPreview',
+    p.headPhysics
+      ? `上场整车 ${(1000 * hw.totalKg).toFixed(2)} g · 头部 ${(1000 * hw.headKg).toFixed(2)} g（含选配 ${hw.addedG.toFixed(1)} g）\n按每路一个光斑：处理 ${hw.computeMs.toFixed(1)} ms + 发送 ${hw.airMs.toFixed(2)} ms + 链路 ${p.latency} ms${warnings.length ? ' · ' + warnings.join(' / ') : ''}`
+      : '旧版对照：不计选配增重、视觉运算和发送时间，关闭头部电源仿真。',
+  );
+}
+$('sliders').addEventListener('input', previewHead);
 function fill(values) {
   for (const [key] of settings) {
     const el = $('param-' + key);
     el.value = values[key];
     el.oninput();
   }
+  previewHead();
 }
 $('tune').onclick = () => {
   running(false);
@@ -365,7 +404,8 @@ $('tune').onclick = () => {
 $('defaults').onclick = () =>
   fill({
     ...Model,
-    ...(buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts).values : {}),
+    ...(buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts, true).values : {}),
+    headPhysics: 1,
     single: params.single,
     searchMode: params.searchMode,
   });
@@ -399,6 +439,8 @@ $('importFile').onchange = async (e) => {
     if (data.format === 'beacon-practice/3') next.single = 0;
     if (data.format?.startsWith('beacon-practice/') && !Object.hasOwn(values, 'searchMode'))
       next.searchMode = 0;
+    if (data.format?.startsWith('beacon-practice/') && !Object.hasOwn(values, 'headPhysics'))
+      next.headPhysics = 0;
     let n = 0;
     for (const [key, , min, max, step] of settings)
       if (Object.hasOwn(values, key)) {
@@ -447,11 +489,12 @@ const custom = new Option('自定义参数', 'custom');
 custom.disabled = true;
 $('profile').add(custom);
 $('profile').onchange = () => {
-  const assembled = buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts) : null;
+  const assembled = buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts, true) : null;
   if (assembled) buildOptions.rig = assembled.rig;
   params = {
     ...Model,
     ...assembled?.values,
+    headPhysics: 1,
     single: params.single,
     searchMode: params.searchMode,
     ...Profiles[$('profile').value].values,
@@ -475,6 +518,15 @@ $('draw').onclick = () => {
   $('run').disabled = true;
 };
 const signal = {
+  headV: [Columns.indexOf('head_min_5ms_V'), null, '前 5 ms 最低电压', '欠压线'],
+  headA: [
+    Columns.indexOf('head_current_A'),
+    Columns.indexOf('head_peak_5ms_A'),
+    '采样电流',
+    '前 5 ms 峰值',
+  ],
+  headSoc: [Columns.indexOf('head_soc_pct'), null, '头部剩余电量'],
+  drops: [Columns.indexOf('cpu_drops'), Columns.indexOf('tx_drops'), '处理忙', '发送忙'],
   temp: [Columns.indexOf('winding_left_C'), Columns.indexOf('winding_right_C'), '左电机', '右电机'],
   motorAmps: [Columns.indexOf('winding_left_A'), Columns.indexOf('winding_right_A'), '左电机', '右电机'],
   drop: [Columns.indexOf('supply_drop_V'), Columns.indexOf('polarization_V'), '总压降', '极化电压'],
@@ -502,15 +554,26 @@ function chart() {
   const [a, b, one, two] = signal[$('signal').value],
     colors = ['#5be2c2', '#ffbd74'];
   const name = $('signal').value,
-    detailed = ['echo', 'hold', 'motorAmps', 'drop', 'balance'].includes(name);
-  const rows = detailed ? [...sim.raw, sim.trace.at(-1).slice(30)] : sim.trace,
+    detailed = [
+      'echo',
+      'hold',
+      'motorAmps',
+      'drop',
+      'balance',
+      'headV',
+      'headA',
+      'headSoc',
+      'drops',
+    ].includes(name);
+  const rows = detailed ? [...sim.raw, DriveBoard.read(sim)] : sim.trace,
     values = rows.map((r) => {
       if (name === 'echo') return [Math.max(r[a - 30], r[a - 29], r[a - 28]), 1];
       if (name === 'hold') return [r[a - 30], sim.config.dwell];
+      if (name === 'headV') return [r[a - 30], HeadUnit.brownoutV];
       if (detailed) return [r[a - 30], b === null ? null : r[b - 30]];
       return [a === 21 ? r[a] * 100 : r[a], b === -1 ? 100 : r[b]];
     });
-  let min = 0,
+  let min = name === 'headSoc' || name === 'headV' ? Infinity : 0,
     max = 0.1;
   for (const pair of values)
     for (const v of pair)
@@ -518,6 +581,12 @@ function chart() {
         min = Math.min(min, v);
         max = Math.max(max, v);
       }
+  if (!Number.isFinite(min)) min = 0;
+  if (name === 'headV' || name === 'headSoc') {
+    const margin = Math.max(0.02, (max - min) * 0.1);
+    min = Math.max(0, min - margin);
+    max += margin;
+  }
   const X = (t) => 76 + ((W - 106) * t) / Math.max(sim.time, 0.01),
     Y = (v) => H - 40 - ((H - 64) * (v - min)) / (max - min);
   c.clearRect(0, 0, W, H);
@@ -586,9 +655,9 @@ $('review').onclick = () => {
     ['峰值滑移', sim.peakSlip.toFixed(2) + ' m/s'],
     ['峰值磁吸负荷', Math.round(sim.peakLoad * 100) + '%'],
     ['累计滑移', sim.groundSlipTime.toFixed(2) + ' s'],
-    ['耗电量', (sim.energy / 3600).toFixed(3) + ' Wh'],
+    ['动力电耗', (sim.energy / 3600).toFixed(3) + ' Wh'],
     ['峰值电流', sim.peakCurrent.toFixed(2) + ' A'],
-    ['实际丢包率', ((sim.dropped * 100) / sim.frames).toFixed(1) + '%'],
+    ['综合丢帧率', ((sim.dropped * 100) / sim.frames).toFixed(1) + '%'],
     ['最低端电压', sim.minVoltage.toFixed(2) + ' V'],
     ['估计绕组峰温', sim.peakTemp.toFixed(2) + ' °C'],
     ['左 / 右限流', sim.motors.map((m) => Math.round(1000 * m.limitTime)).join(' / ') + ' ms'],
@@ -601,6 +670,19 @@ $('review').onclick = () => {
     cell.append(b);
     $('stats').append(cell);
   }
+  for (const opt of $('signal').options) {
+    if (opt.value.startsWith('head') || opt.value === 'drops') {
+      opt.disabled = !sim.config.headPhysics;
+      if (opt.disabled && opt.selected) $('signal').value = 'speed';
+    }
+  }
+  const d = summary.meanDelay_ms;
+  set(
+    'headStats',
+    sim.config.headPhysics
+      ? `头部 ${summary.runningHead_g.toFixed(1)} g · 最低 ${summary.headMin_V.toFixed(2)} V · 峰值 ${summary.headPeak_A.toFixed(2)} A · 剩余 ${summary.headRemaining_pct.toFixed(2)}% · 头部 ${summary.headEnergyWh.toFixed(4)} Wh · 合计 ${summary.combinedEnergyWh.toFixed(4)} Wh\n处理占用 ${summary.cpuBusy_pct.toFixed(1)}% · 发送占用 ${summary.txBusy_pct.toFixed(1)}% · 接收 ${summary.receivedFrames} 帧 · ${d === null ? '暂无时延' : `平均 / 最长 ${d.toFixed(1)} / ${summary.maxDelay_ms.toFixed(1)} ms`}\n${dropText(summary)}`
+      : '旧版对照 · 未启用头部硬件负载',
+  );
   $('events').replaceChildren();
   for (const e of sim.events) {
     const row = document.createElement('div'),

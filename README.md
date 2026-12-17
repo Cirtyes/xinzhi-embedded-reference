@@ -3,10 +3,10 @@
 纯静态中文嵌入式速查站。可本地用，也可直接挂到任何静态托管对外分享。
 
 - **首页**：整块 PCB 风格的入口页（芯片居中、功能焊盘、芯片座），点进去才是内容
-- **知识速查**：33 个知识点，每个都有「精简 / 详细 / 小白板」三种深度
+- **知识速查**：34 个知识点，每个都有「精简 / 详细 / 小白板」三种深度
 - **全局搜索**：首页搜索框跨知识 / 算法 / 模块 / 文件 / 引脚一起搜，支持 `?q=` 直链
 - **算法速览**：单环 PID、串级 PID（含如何嵌套）、电机测速、OLED、IMU、温湿度 / 地磁 / 气压
-- **官方代码库**：14 个分组、**82 个模块**，芯片页是功能目录，每个模块单独一页
+- **官方代码库**：14 个分组、**85 个模块**，芯片页是功能目录，每个模块单独一页
 - **引脚图**：点芯片引脚即看可配置功能（STM32F103C8T6 全 48 脚、ESP32 GPIO 表）
 - **代码三视图**：精简代码 / **中文注释** / 官方原件，一键切换
 - **配色**：全站统一为近黑 + 青（#22d3ee）+ 琥珀（#fbbf24），深浅两套可切换
@@ -44,7 +44,7 @@ python -m http.server 8080 --bind 0.0.0.0 --directory .
                └─ 快捷入口：开漏输出、串级 PID、OLED 显存、编码器测速
 
 知识速查 ─┬─ 算法速览（公式卡片）→ 弹窗看完整原理与整定步骤
-          └─ 33 个知识点（精简 / 详细 / 小白板）
+          └─ 34 个知识点（精简 / 详细 / 小白板）
 
 官方代码库 ─ 芯片列表（14 组）
              └─ 芯片页 = 功能目录（每个功能一行：模块名 + 说明 + 文件数）
@@ -59,11 +59,11 @@ python -m http.server 8080 --bind 0.0.0.0 --directory .
 
 | 分组 | 开发库 | 芯片 / 板卡 | 模块 |
 | --- | --- | --- | --- |
-| STM32 · **HAL 库** | STM32Cube HAL | F103RB-Nucleo、F429ZI-Nucleo | 点灯 / 定时器 / 串口 / PWM / I2C / SPI / RTC / Flash / 窗口看门狗 / **FreeRTOS 双任务** |
+| STM32 · **HAL 库** | STM32Cube HAL | F103RB-Nucleo、F429ZI-Nucleo | 点灯 / 定时器 / 串口 / PWM / I2C / SPI / RTC / Flash / 窗口看门狗 / **FreeRTOS 双任务** / **EEPROM 模拟** |
 | STM32 · **标准外设库 SPL** | STM32F10x StdPeriph V3.5.0 | STM32F10x | 仅官方入口（见 §6） |
 | TI MSPM0 | MSPM0 SDK（DriverLib） | LP-MSPM0G3507 | 点灯 / 定时器 / PWM / 串口 / ADC / SPI |
 | STC | STC 官方演示代码 | STC8H | 点灯 / 跑马灯 / 呼吸灯 / 定时器 / 串口 / 双串口 / PWM / PWM5~8 / ADC / 外部中断 / EEPROM |
-| **ESP32** | ESP-IDF | ESP32 系列 | 点灯 / 呼吸灯 / PWM / 定时器 / 串口 / 外部中断 / ADC / I2C / OLED |
+| **ESP32** | ESP-IDF | ESP32 系列 | 点灯 / 呼吸灯 / PWM / 定时器 / 串口 / 外部中断 / ADC / I2C / OLED / **NVS** |
 | NXP RT1180 | MCUXpresso SDK | EVK-MIMXRT1180 | 点灯 / 定时器 / PWM / 串口 / I2C |
 | **逐飞** STC8H8K64 | 逐飞开源库（C51） | STC8H8K64 | 点灯 / 电机 / 按键 / 外部中断 / 周期中断 / ADC / OLED / IMU963RA |
 | **逐飞** STC32G12K128 | 逐飞开源库（C251） | STC32G | 点灯 / 电机 / 编码器 / IMU963RA |
@@ -72,9 +72,11 @@ python -m http.server 8080 --bind 0.0.0.0 --directory .
 | **传感器驱动** | 厂商 + 社区 | SHT3x / BMP280 / MPU6050 / DHT22 | Sensirion 官方 embedded-sht · LibDriver BMP280 · MPU6050（含卡尔曼）· DHT22（ESP-IDF） |
 | **机器视觉（智能车）** | 开源视觉算法 | MT9V03X / OV7670 | 大津法二值化 · 八邻域扫线 · 光电信标 · PVC 赛道 · OV7670 驱动 |
 | **NXP RT1064** | MCUXpresso SDK（官方） | EVK-MIMXRT1064（Cortex-M7） | 点灯 / GPT 定时器 / eFlexPWM / LPUART / GPIO 中断 |
-| **逐飞 RT1064** | 逐飞开源库 | RT1064 核心板 + 母板 | 点灯 / PWM / 编码器 / IMU660RA / OLED / HIP4082 单电机 / OV7725 摄像头 |
+| **逐飞 RT1064** | 逐飞开源库 | RT1064 核心板 + 母板 | 点灯 / PWM / 编码器 / IMU660RA / OLED / HIP4082 单电机 / OV7725 摄像头 / **Flash 读写** |
 
-合计 **14 个分组、82 个模块、295 个源文件**。
+合计 **14 个分组、85 个模块、304 个源文件**。
+
+> 掉电保存相关：STM32 官方 EEPROM_Emulation（Flash 模拟 EEPROM，带磨损均衡）、ESP-IDF 官方 NVS 读写、逐飞 RT1064 Flash 读写、STC 官方 EEPROM 例程；配套算法「掉电保存与恢复」（双缓冲 + 序号 + CRC，任何时刻断电都能读回上一份完整数据）。
 
 > 官方 SDK 没有的（通用 PID、多数传感器驱动、智能车视觉算法），按 star 与可行性从 GitHub 选取，页面附候选表（star / 许可 / 备注），当前收录每类第一。
 
@@ -112,7 +114,7 @@ python tools/build_catalog.py   # 只重建数据，不重新下载
 校验与自检：
 
 ```bash
-python tools/verify.py        # 295 个文件 sha256 全部重算
+python tools/verify.py        # 304 个文件 sha256 全部重算
 node   tools/smoke_test.js    # 渲染 / 搜索 / 收藏 / 层级返回 / 算法弹窗 / 关联链接
 ```
 
@@ -135,8 +137,8 @@ node   tools/smoke_test.js    # 渲染 / 搜索 / 收藏 / 层级返回 / 算法
 index.html                 页面骨架
 assets/style.css           样式（深浅两套主题）
 assets/app.js              交互逻辑（无依赖，注释为中文）
-data/knowledge.js          33 个知识点 × 3 深度
-data/algorithms.js         13 条算法：公式 / 原理 / 整定步骤
+data/knowledge.js          34 个知识点 × 3 深度
+data/algorithms.js         14 条算法：公式 / 原理 / 整定步骤
 data/pinout.js             引脚数据（STM32F103C8T6 / ESP32）
 data/catalog.js            构建产物（模块、目录树、三视图正文、来源）
 examples/                  官方与社区源码（逐字节）

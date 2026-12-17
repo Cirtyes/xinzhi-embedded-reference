@@ -27,6 +27,7 @@ EXAMPLES = [
     ('adc', 'examples/peripherals/adc/oneshot_read'),
     ('i2c', 'examples/peripherals/i2c/i2c_basic'),
     ('oled', 'examples/peripherals/lcd/i2c_oled'),
+    ('nvs', 'examples/storage/nvs/nvs_rw_value'),
 ]
 
 KEEP = ('.c', '.h', 'CMakeLists.txt', 'sdkconfig.defaults')

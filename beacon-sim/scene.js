@@ -224,6 +224,27 @@ function buildScene(host, labels) {
   disc(eye, 0.009, 0.004, metal, 0, 0, 0.01);
   disc(eye, 0.007, 0.004, dark, 0, 0, 0.012);
   disc(eye, 0.003, 0.002, lens, 0, 0, 0.015);
+  // Extra optics are schematic overlays, not edits to the user's CAD assembly.
+  const attachments = group(robot),
+    diodes = group(attachments),
+    cameras = group(attachments);
+  ring(diodes, 0.05, 0.0015, dark);
+  for (let i = 0; i < 8; i++) {
+    const pod = group(diodes);
+    pod.rotation.z = (-i * Math.PI) / 4;
+    box(pod, [0.009, 0.005, 0.007], dark, 0, 0.049, 0);
+    disc(pod, 0.0024, 0.002, amber, 0, 0.052, 0).rotation.x = -Math.PI / 2;
+  }
+  const optics = Array.from({ length: 3 }, (_, i) => {
+    const mount = group(cameras);
+    mount.rotation.z = (-(i + 1) * Math.PI) / 2;
+    const optic = group(mount);
+    box(optic, [0.024, 0.02, 0.005], teal, 0, 0, -0.014);
+    disc(optic, 0.0085, 0.013, dark);
+    disc(optic, 0.0065, 0.001, metal, 0, 0, 0.0065);
+    disc(optic, 0.0055, 0.001, lens, 0, 0, 0.007);
+    return optic;
+  });
   const shadow = mesh(
     scene,
     new T.PlaneGeometry(0.48, 0.48),
@@ -344,6 +365,16 @@ function buildScene(host, labels) {
         part.position.z = p.radius / scale + part.userData.restZ - r;
       }
       eye.rotation.x = -Math.PI / 2 - p.cameraPitch;
+      attachments.visible = !!p.headPhysics && p.searchMode >= 2;
+      diodes.visible = s.hardware.ring;
+      cameras.visible = s.hardware.cameras > 1;
+      diodes.scale.setScalar(scale);
+      diodes.position.z = p.radius + 0.013;
+      const [x, y, z, azimuth] = s.rig?.eye || [0, Optics.offset, 0.025, 0];
+      for (const optic of optics) {
+        optic.position.set(x, y, p.radius + z);
+        optic.rotation.set(-Math.PI / 2 - p.cameraPitch, 0, azimuth, 'ZYX');
+      }
       for (const [i, wheel] of wheels.entries()) {
         const k = r / p.radius;
         wheel.scale.setScalar((k * p.wheel) / Model.wheel);
@@ -367,6 +398,7 @@ function buildScene(host, labels) {
     robot.position.set(s.x, s.y, s.lift + s.config.radius);
     base.rotation.set(s.pitch, s.roll, -s.yaw, 'ZXY');
     head.rotation.set(-s.tilt, s.roll * 0.55, -s.headYaw, 'ZXY');
+    attachments.quaternion.copy(head.quaternion);
     shadow.position.set(s.x, s.y, s.lift + 0.003);
     arrow.position.set(s.x + 0.224 * Math.sin(s.yaw), s.y + 0.224 * Math.cos(s.yaw), s.lift + 0.045);
     arrow.rotation.z = -s.yaw;
