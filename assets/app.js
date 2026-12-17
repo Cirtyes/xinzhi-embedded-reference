@@ -35,6 +35,8 @@
   // 支持 ?mode=annot 直接以中文注释视图打开，便于分享
   var qmode = (location.search.match(/[?&]mode=(trim|annot|full)/) || [])[1];
   if (qmode) state.mode = qmode;
+  var qq = (location.search.match(/[?&]q=([^&]*)/) || [])[1];
+  if (qq) state.query = decodeURIComponent(qq.replace(/\+/g, ' '));
 
   var favs = loadFavs();
   var main = document.getElementById('main');
@@ -425,6 +427,7 @@
         el('span', { text: 'EMBEDDED REFERENCE BOARD · REV 1.3' }),
         el('span', { class: 'live', text: '● SYSTEM ONLINE' })
       ]),
+      boardSearch(),
       el('div', { class: 'board-hero' }, [
         el('div', { class: 'board-side' }, [
           el('b', { text: '知识速查 ' + c.knowledge }),
@@ -453,6 +456,105 @@
 
     wrap.appendChild(frame);
     view.appendChild(wrap);
+  }
+
+  function boardSearch() {
+    var input = el('input', {
+      class: 'gsearch-input', type: 'search',
+      placeholder: '全局搜索：开漏 / PID / 八邻域 / 信标 / PA2 …',
+      value: state.query, 'aria-label': '全局搜索'
+    });
+    var box = el('div', { class: 'gsearch-results' });
+    input.addEventListener('input', function () {
+      state.query = input.value.trim();
+      renderSearchResults(box);
+    });
+    renderSearchResults(box);
+    return el('div', { class: 'gsearch' }, [
+      el('span', { class: 'gsearch-ico', text: '⌕' }),
+      input,
+      el('kbd', { text: '/' }),
+      box
+    ]);
+  }
+
+  function searchAll(q) {
+    var needle = String(q || '').trim().toLowerCase();
+    if (!needle) return [];
+    var out = [];
+    K.items.forEach(function (i) {
+      var hay = [i.title, i.en, i.brief, i.board, (i.tags || []).join(' '), (i.detail || []).join(' ')].join(' ');
+      if (hay.toLowerCase().indexOf(needle) >= 0) {
+        out.push({ group: '知识', title: i.title, sub: i.brief, href: '#/knowledge/' + i.id });
+      }
+    });
+    ALGOS.forEach(function (a) {
+      var hay = [a.title, a.sub, (a.formulas || []).map(function (f) { return f.expr; }).join(' '),
+        (a.principles || []).join(' '), (a.steps || []).join(' ')].join(' ');
+      if (hay.toLowerCase().indexOf(needle) >= 0) {
+        var has = findItem(a.id);
+        var rel = (a.links && a.links[0]) ? a.links[0] : null;
+        var href = has ? '#/knowledge/' + a.id : (rel ? '#/code/' + rel.target + '/' + rel.topic : '#/knowledge/algo');
+        out.push({ group: '算法', title: a.title, sub: a.sub, href: href });
+      }
+    });
+    TARGETS.forEach(function (t) {
+      (t.examples || []).forEach(function (ex) {
+        var hay = [t.name, t.lib, t.chip, t.vendor, ex.title, ex.desc, ex.topic, ex.repo].join(' ');
+        if (hay.toLowerCase().indexOf(needle) >= 0) {
+          out.push({ group: '模块', title: t.name + ' · ' + ex.title, sub: ex.desc,
+            href: '#/code/' + t.id + '/' + ex.topic });
+        }
+        (ex.files || []).forEach(function (f) {
+          if ((f.name + ' ' + (f.upstream_path || '')).toLowerCase().indexOf(needle) >= 0) {
+            out.push({ group: '文件', title: f.name, sub: t.name + ' · ' + ex.title,
+              href: '#/code/' + t.id + '/' + ex.topic + '/' + encodeURIComponent(f.name) });
+          }
+        });
+      });
+    });
+    ((window.PINOUT && window.PINOUT.chips) || []).forEach(function (c) {
+      c.pins.forEach(function (p) {
+        var hay = p.name + ' ' + (p.funcs || []).map(function (f) { return f.join(' '); }).join(' ');
+        if (hay.toLowerCase().indexOf(needle) >= 0) {
+          out.push({ group: '引脚', title: c.name + ' · ' + p.name, sub: (p.funcs || []).map(function (f) { return f[1]; }).join(' / '),
+            href: '#/pinout/' + c.id + '/' + p.n });
+        }
+      });
+    });
+    return out;
+  }
+
+  function renderSearchResults(box) {
+    clear(box);
+    var q = state.query;
+    if (!q) return;
+    var res = searchAll(q);
+    box.appendChild(el('div', { class: 'sr-head' }, [
+      el('span', { text: 'GLOBAL SEARCH' }),
+      el('span', { text: q + ' · ' + res.length + ' 条结果' })
+    ]));
+    if (!res.length) {
+      box.appendChild(el('div', { class: 'sr-empty', text: '没有匹配结果，换个关键词试试（如 开漏 / PID / 八邻域 / PA2）。' }));
+      return;
+    }
+    var groups = { '知识': [], '算法': [], '模块': [], '文件': [], '引脚': [] };
+    res.forEach(function (r) { if (groups[r.group]) groups[r.group].push(r); });
+    Object.keys(groups).forEach(function (g) {
+      if (!groups[g].length) return;
+      box.appendChild(el('div', { class: 'sr-group' }, [
+        el('span', { class: 'sr-g', text: g + ' · ' + groups[g].length })
+      ]));
+      groups[g].slice(0, 8).forEach(function (r) {
+        box.appendChild(el('a', { class: 'sr-item', href: r.href }, [
+          el('b', { text: r.title }),
+          el('span', { text: r.sub || '' })
+        ]));
+      });
+      if (groups[g].length > 8) {
+        box.appendChild(el('div', { class: 'sr-more', text: '还有 ' + (groups[g].length - 8) + ' 条，输入更精确的关键词缩小范围。' }));
+      }
+    });
   }
 
   function buildSideChips() {
@@ -1502,7 +1604,8 @@
     var tag = (document.activeElement && document.activeElement.tagName) || '';
     if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
       e.preventDefault();
-      searchEl.focus();
+      var gs = document.querySelector('.gsearch-input');
+      if (gs) gs.focus(); else searchEl.focus();
     }
     if (e.key === 'Escape' && document.activeElement === searchEl) {
       searchEl.value = '';

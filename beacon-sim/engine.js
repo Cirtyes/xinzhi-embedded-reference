@@ -42,6 +42,7 @@ const Field = {
 };
 const newTracker = typeof module === 'undefined' ? buildTracker : require('./controller/bridge');
 const dynamics = typeof module === 'undefined' ? Plant : require('./plant');
+const headModel = typeof module === 'undefined' ? HeadUnit : require('./headunit');
 // Tunable engineering estimates, not mandated race specifications.
 const sensors = typeof module === 'undefined' ? DriveBoard : require('./board');
 const Model = {
@@ -180,16 +181,20 @@ function sampleRing(s) {
       const yaw = s.headYaw + (i * Math.PI) / 4,
         sn = Math.sin(yaw),
         cs = Math.cos(yaw);
+      const a=i*Math.PI/4, tilt=c.headPhysics ? s.tilt*Math.cos(a)+0.55*s.roll*Math.sin(a):0;
+      const roll=c.headPhysics ? 0.55*s.roll*Math.cos(a)-s.tilt*Math.sin(a):0;
+      const arm=c.radius+(c.headPhysics?0.013:0.025);
+      const forward=c.headRadius*Math.cos(tilt)+arm*Math.sin(tilt)*Math.cos(roll), side=arm*Math.sin(roll);
       const p = {
-        x: s.x + c.headRadius * sn,
-        y: s.y + c.headRadius * cs,
-        z: 2 * c.radius + s.lift + 0.025,
+        x: s.x + forward * sn+side*cs,
+        y: s.y + forward * cs-side*sn,
+        z: c.radius + s.lift+arm*Math.cos(roll)*Math.cos(tilt)-c.headRadius*Math.sin(tilt),
       };
       const dx = x + (s.rig?.emitter?.[0] ?? 0) - p.x,
         dy = y + (s.rig?.emitter?.[1] ?? 0) - p.y;
       const down = p.z - Field.lamp.height,
         d2 = dx * dx + dy * dy + down * down;
-      const incidence = (dx * sn + dy * cs) / Math.sqrt(d2);
+      const incidence = ((dx * sn + dy * cs)*Math.cos(tilt)+down*Math.sin(tilt)) / Math.sqrt(d2);
       if (incidence > 0 && !blocked(s, p, dx, dy, down)) adc[i] += (power * incidence ** 4) / d2;
     }
   }
@@ -409,6 +414,9 @@ function navigate(spots, brain, params, travel, cue, board, age) {
 }
 const Profiles = {
   normal: { name: '比赛模拟', values: {} },
+  slowVision: { name: '视觉算力受限', values:{headPhysics:1,visionMs:14} },
+  slowLink: { name: '低带宽链路', values:{headPhysics:1,linkKbps:4} },
+  weakCell: { name: '头部低电量', values:{headPhysics:1,headStartPct:5,headR:0.42} },
   dimShell: { name: '低回波球壳', values: { reflectPct: 14 } },
   scan: { name: '卷帘与频闪', values: { readoutMs: 16, flashHz: 137, dutyPct: 55, exposure: 3.5 } },
   tired: {
@@ -430,6 +438,7 @@ const Profiles = {
 };
 const States = {
   power: '电量耗尽或持续欠压',
+  headPower: '头部电池耗尽或持续欠压',
   done: '练习完成',
   out: '球壳越界',
   head: '头部脱落风险',
@@ -594,13 +603,16 @@ class Simulation {
       this.scratch.set(image);
       return detect(this.scratch, p.threshold);
     });
-    if (this.radio() * 100 < p.loss) {
+    const ready = headModel.schedule(this);
+    const lost = this.radio() * 100 < p.loss;
+    const delay = lost ? 0 : Math.max(0, p.latency + (this.radio() * 2 - 1) * p.jitter);
+    if (ready === null || lost) {
+      if(ready!==null) this.headCell.radioDrops++;
       this.dropped++;
       return;
     }
-    const delay = Math.max(0, p.latency + (this.radio() * 2 - 1) * p.jitter);
     const packet = {
-      at: this.time + delay * 0.001,
+      at: ready + delay * 0.001,
       t: this.time,
       spots: this.spots,
       ring,
@@ -661,6 +673,7 @@ class Simulation {
   referee() {
     const p = this.config;
     if (this.cutoff) return this.finish('power');
+    if (this.headCell.cutoff) return this.finish('headPower');
     if (this.detached) return this.finish('head');
     if (Math.max(Math.abs(this.pitch), Math.abs(this.roll)) > 1.15) return this.finish('tip');
     if (Math.min(this.x, this.y, Field.width - this.x, Field.depth - this.y) < p.radius)
@@ -752,7 +765,11 @@ class Simulation {
         this.views = packet.views;
         this.cue = guidance(packet.spots, this.config.searchMode, this.ring, this.views);
         this.lastFrame = packet.t;
-      }
+        const delay = (this.time - packet.t)*1000;
+        this.headCell.delivered++;
+        this.headCell.delayTotal+=delay;
+        this.headCell.maxDelay=Math.max(this.headCell.maxDelay,delay);
+      } else this.headCell.outOfOrder++;
     }
     this.age = this.lastFrame < 0 ? null : Math.round((this.time - this.lastFrame) * 1000);
     return this.age === null || this.age > Math.max(200, this.config.latency + 100);
@@ -836,7 +853,7 @@ class Simulation {
     this.raw.push(raw);
     this.time = ++this.tick * dt;
     this.referee();
-    if (this.tick * p.fps >= this.frames * 200) this.capture();
+    if (!this.headCell.cutoff && this.tick * p.fps >= this.frames * 200) this.capture();
     if (this.tick % 10 === 0 || this.terminal) this.record();
   }
   // Unlike the 20 Hz dashboard, a row is the state BEFORE this command is applied.
@@ -899,6 +916,7 @@ class Simulation {
       peakLoad: this.peakLoad,
       peakCurrent: this.peakCurrent,
       energyWh: this.energy / 3600,
+      ...headModel.summary(this),
       dropped: this.dropped,
       frames: this.frames,
       distance: this.distance,
@@ -930,6 +948,7 @@ class Simulation {
       points_m: this.lamps,
       pairs: this.pairs,
       config: this.config,
+      hardware: this.hardware,
       optics: {
         ...Optics,
         focal: this.config.focalPx,

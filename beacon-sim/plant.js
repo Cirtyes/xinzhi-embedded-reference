@@ -3,9 +3,11 @@
 // ux/uy = (omega_shell_y, -omega_shell_x)*R; these are NOT chassis velocity.
 const Plant = (() => {
   const board = typeof module === 'undefined' ? DriveBoard : require('./board');
+  const head = typeof module === 'undefined' ? HeadUnit : require('./headunit');
   const g = 9.81,
     limit = (x, b) => Math.max(-b, Math.min(b, x));
   const defaults = {
+    ...head.defaults,
     capacity: 1500,
     polarizationR: 0.055,
     recovery: 1.8,
@@ -60,6 +62,7 @@ const Plant = (() => {
     s.capTime = 0;
     s.shellQ = [0, 0, 0, 1];
     s.detached = false;
+    head.init(s);
     board.init(s);
   }
   // Find the point on a parabolic cap supporting a sphere. The contact point
@@ -137,12 +140,13 @@ const Plant = (() => {
   function advance(s, speed, turn, field) {
     const p = s.config,
       R = p.radius,
-      M = p.mass,
+      hw = s.hardware,
+      M = hw.totalKg,
       half = p.track / 2;
     const innerR = Math.sqrt((R - 0.003) ** 2 - half ** 2),
       ratio = innerR / R;
     const shellEquiv = (2 / 3) * p.shellMass,
-      cart = M - p.shellMass - p.headMass;
+      cart = p.mass - p.shellMass - p.headMass;
     const Icart = cart * (p.cg ** 2 + 0.003),
       Iyaw = cart * 0.0058;
     board.command(s, speed, turn);
@@ -156,6 +160,7 @@ const Plant = (() => {
       motor(motorL, s.left, s.board.left.pwm, p, s.voltage, dt);
       motor(motorR, s.right, s.board.right.pwm * (1 + p.trim / 100), p, s.voltage, dt);
       supply(s, dt);
+      head.advance(s, dt);
       const wheelMass = p.inertia / (p.wheel * p.wheel);
       // Tire shear opposes relative motion of wheel tread and inner surface.
       const rolling = ratio * (s.ux * sn + s.uy * cs) + innerR * s.pitchRate;
@@ -247,14 +252,21 @@ const Plant = (() => {
         Icart;
       s.roll += dt * s.rollRate;
       const yawError = Math.atan2(Math.sin(s.yaw - s.headYaw), Math.cos(s.yaw - s.headYaw));
-      const yawAcc = 480 * yawError - 36 * s.headRate;
+      // Same magnetic spring/damping with a different head inertia. Apply the
+      // opposite torque to the carriage, not to the rolling shell.
+      const yawAcc = (480 * yawError - 36 * s.headRate) * hw.yawScale;
       s.headRate += dt * yawAcc;
+      if (p.headPhysics) s.omega -= dt*hw.inertia*yawAcc/Iyaw;
       s.headYaw += dt * s.headRate;
-      const spring = 580 * (-s.pitch - s.tilt) - 37 * s.tiltRate;
+      const spring = (580 * (-s.pitch - s.tilt) - 37 * s.tiltRate)*hw.pitchScale;
       s.tiltRate += dt * (spring - along / R);
       s.tilt += dt * s.tiltRate;
-      const shear = p.headMass * Math.hypot(R * spring, across + 0.04 * yawAcc);
-      const pull = p.headMass * Math.max(0, -g - s.az + R * s.tiltRate * s.tiltRate);
+      // RMS tangential demand across a symmetric ring of magnets; yaw torque
+      // has a different direction at each pole, so it cannot cancel lateral force.
+      const shear = p.headPhysics
+        ? Math.hypot(hw.headKg*R*spring,hw.headKg*across,hw.inertia*yawAcc/p.magnetArm*1000)
+        : p.headMass * Math.hypot(R * spring, across + 0.04 * yawAcc);
+      const pull = hw.headKg * Math.max(0, -g - s.az + R * s.tiltRate * s.tiltRate);
       s.headLoad = Math.hypot(shear / p.magnet, pull / (p.magnet * 2.5));
       s.overload = s.headLoad > 1 ? s.overload + dt : 0;
       if (s.overload >= 0.012) s.detached = true;

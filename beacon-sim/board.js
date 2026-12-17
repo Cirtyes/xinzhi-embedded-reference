@@ -48,6 +48,14 @@ const DriveBoard = (() => {
     'probe_hold_ms',
     'probe_lamp',
     'supply_drop_V',
+    'head_voltage_V',
+    'head_current_A',
+    'head_soc_pct',
+    'head_energy_J',
+    'cpu_drops',
+    'tx_drops',
+    'radio_drops',
+    'out_of_order',
   ];
   const DEG = 180 / Math.PI,
     clip = (x, m) => Math.max(-m, Math.min(m, x));
@@ -170,6 +178,14 @@ const DriveBoard = (() => {
       s.holdMs,
       s.probeId,
       s.config.voltage - s.voltage,
+      s.config.headPhysics?s.headCell.voltage:null,
+      s.config.headPhysics?s.headCell.current:null,
+      s.config.headPhysics?100*s.headCell.soc:null,
+      s.headCell.energy,
+      s.headCell.cpuDrops,
+      s.headCell.txDrops,
+      s.headCell.radioDrops,
+      s.headCell.outOfOrder,
     ];
   }
   return { defaults, columns, init, sample, command, read };

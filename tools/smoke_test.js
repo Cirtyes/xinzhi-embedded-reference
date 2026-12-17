@@ -122,7 +122,7 @@ const sandbox = {
 window.document = document;
 
 vm.createContext(sandbox);
-for (const f of ['data/knowledge.js', 'data/algorithms.js', 'data/catalog.js']) {
+for (const f of ['data/knowledge.js', 'data/algorithms.js', 'data/catalog.js', 'data/annotations.js', 'data/pinout.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
 }
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/app.js'), 'utf8'), sandbox, { filename: 'app.js' });
@@ -243,6 +243,30 @@ K.items.forEach(it => {
   }
 });
 console.log(broken ? '  断链 ' + broken + ' 个' : '  所有关联链接均有效（' + K.items.filter(i => i.related).length + ' 条）');
+
+console.log('== 算法关联自检 ==');
+let abad = 0;
+(window.ALGOS || []).forEach(a => {
+  (a.links || []).forEach(l => {
+    const t = T.find(x => x.id === l.target);
+    if (!t || !t.examples.some(e => e.topic === l.topic)) { console.log('  断链:', a.id, l); abad++; }
+  });
+});
+console.log(abad ? '  算法链接断 ' + abad + ' 个' : '  算法链接全部有效');
+
+console.log('== 首页全局搜索自检 ==');
+location.hash = '#/home';
+const gs = findAll(view, n => n.className && String(n.className).indexOf('gsearch-input') >= 0)[0];
+if (!gs) throw new Error('首页未找到全局搜索框');
+gs.value = '八邻域';
+gs.dispatch('input');
+console.log('  搜「八邻域」→', countNodes(view), '节点，包含结果:', (view.textContent.indexOf('八邻域扫线') >= 0));
+if (view.textContent.indexOf('八邻域') < 0) throw new Error('全局搜索无结果');
+gs.value = '';
+gs.dispatch('input');
+
+console.log('== 引脚图与视觉路由自检 ==');
+['#/pinout/stm32f103c8/12', '#/pinout/esp32/0', '#/code/vision', '#/code/vision/eight-neighbor', '#/code/pid', '#/code/sensors'].forEach(route);
 if (broken) throw new Error('关联链接失效');
 
 

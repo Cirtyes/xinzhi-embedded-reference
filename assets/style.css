@@ -735,7 +735,28 @@ table.sha td { color: var(--muted); font-family: var(--mono); word-break: break-
   .pin-detail { position: static; }
 }
 
-/* ---------------- 芯片功能目录 ---------------- */
+.gsearch { position: relative; margin: 16px auto 0; max-width: 760px; }
+.gsearch-input {
+  width: 100%; box-sizing: border-box;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  color: var(--text); font: 13.5px var(--mono);
+  padding: 12px 44px 12px 38px; outline: none;
+}
+.gsearch-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
+.gsearch-input::placeholder { color: var(--muted-2); }
+.gsearch-ico { position: absolute; left: 14px; top: 11px; color: var(--muted-2); font-size: 15px; }
+.gsearch kbd { position: absolute; right: 14px; top: 13px; font: 10px var(--mono); color: var(--muted-2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.gsearch-results { display: none; margin-top: 10px; }
+.gsearch-results:not(:empty) { display: block; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 10px 14px 12px; }
+.gsearch-results .sr-head { display: flex; justify-content: space-between; font: 9.5px var(--mono); letter-spacing: 1.4px; color: var(--muted-2); padding: 6px 4px 8px; }
+.sr-group { display: block; margin: 12px 0 4px; }
+.sr-g { font: 9px var(--mono); letter-spacing: 1.4px; color: var(--teal); }
+.sr-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 4px; border-top: 1px solid var(--line-soft); text-decoration: none; color: var(--text); }
+.sr-item b { font-size: 13px; font-weight: 600; }
+.sr-item span { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-item:hover b { color: var(--teal); }
+.sr-empty { font-size: 12.5px; color: var(--muted); padding: 8px 4px; }
+.sr-head { display: flex; justify-content: space-between; font: 9.5px var(--mono); letter-spacing: 1.4px; color: var(--muted-2); padding: 6px 4px 8px; }
 .toc { display: flex; flex-direction: column; gap: 8px; }
 .toc-row {
   display: flex; align-items: center; gap: 14px;
