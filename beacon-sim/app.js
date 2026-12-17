@@ -19,10 +19,22 @@ try {
 }
 const ctx = $('camera').getContext('2d'),
   frame = ctx.createImageData(320, 180);
-function renderFeed(s) {
+const auxCanvas = document.createElement('canvas');
+auxCanvas.width = 320;
+auxCanvas.height = 180;
+const auxCtx = auxCanvas.getContext('2d');
+const bars = ['前', '右前', '右', '右后', '后', '左后', '左', '左前'].map((label) => {
+  const el = document.createElement('div');
+  const bar = document.createElement('i'),
+    value = document.createElement('b');
+  el.append(bar, label, value);
+  $('diodes').append(el);
+  return { bar, value };
+});
+function drawCamera(ctx, image, spots) {
   const pixels = frame.data;
-  for (let i = 0; i < s.pixels.length; i++) {
-    const shade = s.pixels[i];
+  for (let i = 0; i < image.length; i++) {
+    const shade = image[i];
     pixels[4 * i] = shade * 0.85;
     pixels[4 * i + 1] = shade;
     pixels[4 * i + 2] = Math.min(255, shade + 10);
@@ -38,7 +50,7 @@ function renderFeed(s) {
   ctx.lineTo(320, 90);
   ctx.stroke();
   ctx.setLineDash([]);
-  for (const { u, v, area } of s.spots) {
+  for (const { u, v, area } of spots) {
     const a = Math.max(9, Math.sqrt(area) * 1.2);
     ctx.strokeStyle = '#57ecc3';
     ctx.strokeRect(
@@ -51,31 +63,77 @@ function renderFeed(s) {
     ctx.fillStyle = '#91f4d6';
     ctx.fillText(`${Math.round(u)},${Math.round(v)}`, clamp(u - a, 2, 275), Math.max(12, v - a * 0.65 - 5));
   }
-  set('spotcount', `IR  ·  ${s.spots.length} 个光斑${s.terminal ? ' · 末帧' : ''}`);
+}
+function receivedLabel(s) {
+  if (s.lastFrame < 0) return '等待接收';
+  if ((s.time - s.lastFrame) * 1000 > Math.max(200, s.config.latency + 100) + 1e-6) return '数据过期';
+  if (!s.cue) return '未检出目标';
+  const deg = Math.round((s.cue.bearing * 180) / Math.PI);
+  return `${CueSources[s.cue.channel]} · ${deg === 0 ? '正前' : (deg > 0 ? '右' : '左') + Math.abs(deg) + '°'}`;
+}
+function renderFeed(s) {
+  drawCamera(ctx, s.pixels, s.spots);
+  set('spotcount', `前摄  ·  ${s.spots.length} 个光斑${s.terminal ? ' · 末帧' : ''}`);
+  set('cueLabel', receivedLabel(s));
   if ($('visionDialog').open) vision(s);
 }
 function vision(s) {
   const c = $('bigCamera').getContext('2d');
   c.imageSmoothingEnabled = false;
-  c.drawImage($('camera'), 0, 0, 960, 540);
   const age = s.lastFrame < 0 ? null : Math.round(1000 * (s.time - s.lastFrame));
   const stale = age === null || age > Math.max(200, s.config.latency + 100);
   c.strokeStyle = '#ffbd74';
   c.lineWidth = 3;
-  if (!stale)
-    for (const spot of s.received.slice(0, 16)) {
-      const x = spot.u * 3,
-        y = spot.v * 3;
-      c.beginPath();
-      c.moveTo(x - 15, y);
-      c.lineTo(x + 15, y);
-      c.moveTo(x, y - 15);
-      c.lineTo(x, y + 15);
-      c.stroke();
+  const multi = s.config.searchMode === 3;
+  const scale = multi ? 1.5 : 3;
+  for (let i = 0; i <= s.extraFrames.length; i++) {
+    const dx = (i % 2) * 480,
+      dy = Math.floor(i / 2) * 270;
+    if (i) drawCamera(auxCtx, s.extraFrames[i - 1], s.extraSpots[i - 1]);
+    c.save();
+    c.translate(dx, dy);
+    c.beginPath();
+    c.rect(0, 0, 320 * scale, 180 * scale);
+    c.clip();
+    c.drawImage(i ? auxCanvas : $('camera'), 0, 0, 320 * scale, 180 * scale);
+    const received = i ? s.views?.[i - 1] : s.received;
+    if (!stale)
+      for (const spot of received.slice(0, 16)) {
+        const x = spot.u * scale,
+          y = spot.v * scale;
+        c.beginPath();
+        c.moveTo(x - 15, y);
+        c.lineTo(x + 15, y);
+        c.moveTo(x, y - 15);
+        c.lineTo(x, y + 15);
+        c.stroke();
+      }
+    if (multi) {
+      const selected = !stale && s.cue?.channel === i;
+      c.strokeStyle = selected ? '#65e0c2' : '#41586b';
+      c.strokeRect(1.5, 1.5, 477, 267);
+      c.fillStyle = selected ? '#18453f' : '#0b1824de';
+      c.fillRect(0, 0, 86, 44);
+      c.fillStyle = '#abf4e6';
+      c.font = '26px sans-serif';
+      c.fillText(CueSources[i], 14, 32);
     }
+    c.restore();
+  }
+  $('diodes').hidden = s.config.searchMode !== 2;
+  if (!$('diodes').hidden)
+    bars.forEach(({ bar, value }, i) => {
+      const adc = stale ? null : s.ring[i];
+      value.textContent = adc ?? '—';
+      bar.style.height = `${Math.round(44 * Math.sqrt((adc ?? 0) / 4095))}px`;
+    });
+  set(
+    'visionCue',
+    `接收方位：${receivedLabel(s)} · ${s.phase}${s.config.searchMode === 2 ? ' · 八路 ADC 0–4095' : ''}${s.config.searchMode >= 2 ? ' · 虚拟扩展，不计额外质量与功耗' : ''}`,
+  );
   set(
     'visionReadings',
-    `${timestamp(s.time)} · 曝光 ${s.config.exposure} ms · ${s.config.readoutMs ? `卷帘 ${s.config.readoutMs} ms` : '全局快门'} · ${stale ? '图像未到或已过期' : `收到 ${Math.min(16, s.received.length)} 个光斑 · 帧龄 ${age} ms`} · 丢包 ${s.dropped}/${s.frames}`,
+    `${timestamp(s.time)} · 曝光 ${s.config.exposure} ms · ${s.config.readoutMs ? `卷帘 ${s.config.readoutMs} ms` : '全局快门'} · ${stale ? '图像未到或已过期' : `前摄收到 ${Math.min(16, s.received.length)} 个光斑 · 帧龄 ${age} ms`} · 丢包 ${s.dropped}/${s.frames}`,
   );
   set('visionRun', $('run').querySelector('span').textContent);
 }
@@ -100,12 +158,31 @@ let countdownEnd = 0,
   playing = false,
   mode = 'js',
   view = 'orbit',
-  params = { ...Model, ...initialAssembly.values },
+  params = { ...Model, ...initialAssembly.values, searchMode: 1 },
   dirty = true,
   lastTime = 0,
   debt = 0,
   frameAt = -1;
 const keys = new Set();
+Searches.forEach(({ name }, i) => $('searchMode').add(new Option(name, i)));
+function searchInfo() {
+  $('searchMode').value = String(params.searchMode);
+  $('searchMode').disabled = mode === 'hil';
+  set(
+    'searchHint',
+    mode === 'js'
+      ? Searches[params.searchMode].hint
+      : mode === 'code'
+        ? '自编中：预设提供 autoV / autoW，切换将复位至自动。'
+        : mode === 'hil'
+          ? '串口中：仅传前摄，不应用寻灯预设。'
+          : '当前不使用预设，切换将复位至自动追光。',
+  );
+  set(
+    'feedHint',
+    params.searchMode === 2 ? '八路读数 ↗' : params.searchMode === 3 ? '四摄画面 ↗' : '放大 ↗',
+  );
+}
 Field.sequences.forEach((v, i) =>
   $('sequence').add(new Option(`${i < 3 ? '预赛' : '决赛'} ${(i % 3) + 1} · ${i < 3 ? 14 : 20} 灯`, i)),
 );
@@ -135,6 +212,7 @@ function reset() {
   keys.clear();
   if (mode === 'hil') Studio.rearm();
   sim = new Simulation(+$('layout').value, +$('sequence').value, params, mode, buildOptions);
+  searchInfo();
   set('buildBtn', sim.rig ? '装配台 ✓' : '装配台');
   $('rule').value = String(params.single);
   for (const [i, option] of Array.from($('sequence').options).entries()) {
@@ -168,6 +246,11 @@ $('resetBtn').onclick = reset;
 $('layout').onchange = $('sequence').onchange = reset;
 $('rule').onchange = () => {
   params.single = +$('rule').value;
+  reset();
+};
+$('searchMode').onchange = () => {
+  params.searchMode = +$('searchMode').value;
+  if (mode !== 'js') document.querySelector('[data-mode=js]').click();
   reset();
 };
 $('trail').onchange = () => (dirty = true);
@@ -205,6 +288,7 @@ choose('modes', 'mode', (next) => {
     return;
   }
   mode = next;
+  searchInfo();
   keys.clear();
   $('manual').hidden = mode !== 'manual';
 });
@@ -253,7 +337,14 @@ for (const [title, items] of groups) {
       out = document.createElement('output');
     Object.assign(input, { id: 'param-' + key, type: 'range', min, max, step });
     input.oninput = () =>
-      (out.textContent = key === 'single' ? (+input.value ? '单灯训练' : '双灯练习') : input.value + unit);
+      (out.textContent =
+        key === 'single'
+          ? +input.value
+            ? '单灯训练'
+            : '双灯练习'
+          : key === 'searchMode'
+            ? Searches[+input.value].name
+            : input.value + unit);
     wrap.append(out, input);
     $('sliders').append(wrap);
   }
@@ -276,6 +367,7 @@ $('defaults').onclick = () =>
     ...Model,
     ...(buildOptions.rig ? BuildSettings.check(buildOptions.rig.parts).values : {}),
     single: params.single,
+    searchMode: params.searchMode,
   });
 $('params').onclose = () => {
   if ($('params').returnValue !== 'apply') return;
@@ -305,6 +397,8 @@ $('importFile').onchange = async (e) => {
     const values = data.config || data;
     const next = { ...params };
     if (data.format === 'beacon-practice/3') next.single = 0;
+    if (data.format?.startsWith('beacon-practice/') && !Object.hasOwn(values, 'searchMode'))
+      next.searchMode = 0;
     let n = 0;
     for (const [key, , min, max, step] of settings)
       if (Object.hasOwn(values, key)) {
@@ -359,6 +453,7 @@ $('profile').onchange = () => {
     ...Model,
     ...assembled?.values,
     single: params.single,
+    searchMode: params.searchMode,
     ...Profiles[$('profile').value].values,
   };
   reset();
@@ -480,6 +575,11 @@ $('review').onclick = () => {
     `方案${sim.layout + 1} · ${sim.config.single ? '单灯' : '双灯'} · ${$('sequence').selectedOptions[0].text} · ${$('profile').selectedOptions[0].text} · ${[...new Set(sim.controllers.map((c) => ({ js: 'JS', c: 'C', manual: '手动', hil: '串口', code: '自编' })[c.id]))].join(' / ')} · 种子 ${sim.config.seed} · ${sim.terminal ? sim.phase : '未完赛'}`,
   );
   $('stats').replaceChildren();
+  const summary = sim.summary();
+  set(
+    'searchStats',
+    `${sim.controllers.some((c) => ['js', 'code'].includes(c.id)) ? Searches[sim.config.searchMode].name + ' · ' : ''}近原地转动 ${summary.spin_s.toFixed(3)} s · 原地转向指令 ${summary.pivotCommand_s.toFixed(3)} s · 倒车指令 ${summary.reverseCommand_s.toFixed(2)} s`,
+  );
   for (const [title, val] of [
     ['用时', timestamp(sim.time)],
     ['灭灯 / 漏灯', `${sim.count} / ${sim.misses}`],

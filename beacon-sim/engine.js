@@ -48,6 +48,7 @@ const Model = {
   ...sensors.defaults,
   ...dynamics.defaults,
   single: 1,
+  searchMode: 0,
   reflectPct: 100,
   fps: 25,
   readoutMs: 0,
@@ -133,28 +134,73 @@ function pulse(end, exposure, hz, duty) {
   };
   return clamp((integral(end * hz) - integral((end - exposure) * hz)) / (exposure * hz), 0, 1);
 }
-function cameraPose(s) {
+// Auxiliary lenses are copies of the front mount at quarter turns. Project
+// head pitch and roll into the local frame of each lens.
+function cameraPose(s, quarter = 0) {
   const mount = s.rig?.eye || [0, Optics.offset, 0.025, 0];
-  const yaw = s.headYaw,
-    pitch = s.config.cameraPitch + s.tilt;
-  const roll = 0.55 * s.roll,
+  const yaw = s.headYaw + (quarter * Math.PI) / 2,
+    tilt = [s.tilt, 0.55 * s.roll, -s.tilt, -0.55 * s.roll][quarter],
+    pitch = s.config.cameraPitch + tilt;
+  const roll = [0.55 * s.roll, -s.tilt, -0.55 * s.roll, s.tilt][quarter],
     arm = s.config.radius + mount[2];
   const side = arm * Math.sin(roll) + mount[0] * Math.cos(roll),
-    forward = mount[1] * Math.cos(s.tilt) + arm * Math.cos(roll) * Math.sin(s.tilt);
+    forward = mount[1] * Math.cos(tilt) + arm * Math.cos(roll) * Math.sin(tilt);
   return {
     x: s.x + forward * Math.sin(yaw) + side * Math.cos(yaw),
     y: s.y + forward * Math.cos(yaw) - side * Math.sin(yaw),
-    z: s.config.radius + s.lift + arm * Math.cos(roll) * Math.cos(s.tilt) - mount[1] * Math.sin(s.tilt),
+    z: s.config.radius + s.lift + arm * Math.cos(roll) * Math.cos(tilt) - mount[1] * Math.sin(tilt),
     yaw: yaw - mount[3],
     pitch,
     roll,
   };
 }
+function blocked(s, p, dx, dy, down) {
+  const ox = s.x - p.x,
+    oy = s.y - p.y,
+    oz = p.z - s.config.radius - s.lift;
+  const t = clamp((ox * dx + oy * dy + oz * down) / (dx * dx + dy * dy + down * down), 0, 1);
+  return (ox - t * dx) ** 2 + (oy - t * dy) ** 2 + (oz - t * down) ** 2 < s.config.radius ** 2;
+}
+function illumination(s, t) {
+  const c = s.config,
+    dt = Math.min(c.exposure / 1000, t - s.activatedAt);
+  return dt > 0 ? (pulse(t, dt, c.flashHz, c.dutyPct / 100) * dt * 1000) / c.exposure : 0;
+}
+// A virtual ring of eight baffled photodiodes. This is a separate optical
+// measurement, NOT access to the referee's three upward-facing probes.
+function sampleRing(s) {
+  const c = s.config,
+    rnd = s.auxRandom;
+  const power = 3100 * (s.rig?.light ?? 1) * illumination(s, s.time);
+  const adc = Array.from({ length: 8 }, () => 24 + (rnd() + rnd() - 1) * c.noise);
+  if (rnd() * 100 < c.glare) adc[Math.floor(rnd() * 8)] += 120;
+  for (const id of s.active) {
+    const [x, y] = s.lamps[id - 1];
+    for (let i = 0; i < 8; i++) {
+      const yaw = s.headYaw + (i * Math.PI) / 4,
+        sn = Math.sin(yaw),
+        cs = Math.cos(yaw);
+      const p = {
+        x: s.x + c.headRadius * sn,
+        y: s.y + c.headRadius * cs,
+        z: 2 * c.radius + s.lift + 0.025,
+      };
+      const dx = x + (s.rig?.emitter?.[0] ?? 0) - p.x,
+        dy = y + (s.rig?.emitter?.[1] ?? 0) - p.y;
+      const down = p.z - Field.lamp.height,
+        d2 = dx * dx + dy * dy + down * down;
+      const incidence = (dx * sn + dy * cs) / Math.sqrt(d2);
+      if (incidence > 0 && !blocked(s, p, dx, dy, down)) adc[i] += (power * incidence ** 4) / d2;
+    }
+  }
+  return adc.map((x) => clamp(Math.round(x), 0, 4095));
+}
 // Rasterize the IR channel only. No lamp IDs or world coordinates cross the link.
-function expose(s, pixels) {
+function expose(s, pixels, quarter = 0) {
   const { width: w, height: h } = Optics,
     f = s.config.focalPx,
-    p = cameraPose(s);
+    p = cameraPose(s, quarter),
+    random = quarter ? s.auxRandom : s.random;
   const sn = Math.sin(p.yaw),
     cs = Math.cos(p.yaw),
     sp = Math.sin(p.pitch),
@@ -162,10 +208,10 @@ function expose(s, pixels) {
   const c = s.config;
   // Seeded fixed-pattern read noise with a rolling window. Both display and
   // threshold detector use this exact grayscale image, not a separate HUD model.
-  const begin = Math.floor(s.random() * pixels.length);
+  const begin = Math.floor(random() * pixels.length);
   pixels.set(s.background.subarray(begin, begin + pixels.length));
-  if (s.random() * 100 < c.glare) {
-    const k = Math.floor(s.random() * (pixels.length - w - 3));
+  if (random() * 100 < c.glare) {
+    const k = Math.floor(random() * (pixels.length - w - 3));
     pixels.fill(245, k, k + 3);
     pixels.fill(245, k + w, k + w + 3);
   }
@@ -178,18 +224,14 @@ function expose(s, pixels) {
       depth = forward * cp + down * sp;
     if (forward <= 0 || depth <= 0.01) continue;
     // A line of sight through the near side of the shell is unusable.
-    const ox = s.x - p.x,
-      oy = s.y - p.y,
-      oz = p.z - s.config.radius - s.lift;
-    const t = clamp((ox * dx + oy * dy + oz * down) / (dx * dx + dy * dy + down * down), 0, 1);
-    if ((ox - t * dx) ** 2 + (oy - t * dy) ** 2 + (oz - t * down) ** 2 < s.config.radius ** 2) continue;
+    if (blocked(s, p, dx, dy, down)) continue;
     const a = (dx * cs - dy * sn) / depth,
       b = (down * cp - forward * sp) / depth;
     const u = a * Math.cos(p.roll) + b * Math.sin(p.roll),
       v = b * Math.cos(p.roll) - a * Math.sin(p.roll);
     const gain = 1 + c.distortion * (u * u + v * v);
     if (Math.abs(u) > 2.05 || Math.abs(v) > 1.8) continue;
-    const noise = () => c.noise * (s.random() + s.random() - 1) * 0.17;
+    const noise = () => c.noise * (random() + random() - 1) * 0.17;
     const velocity = s.headRate * f * (1 + u * u);
     const blur = Math.abs(velocity) * c.exposure * 0.001;
     const cx = w / 2 + f * u * gain + noise() + velocity * c.exposure * 0.0005,
@@ -198,15 +240,11 @@ function expose(s, pixels) {
     const rx = rad + blur / 2,
       ry = Math.max(1.55, (rad * down) / Math.hypot(down, forward));
     const peak = (288 * (s.rig?.light ?? 1) * c.exposure) / 4 / (1 + 0.009 * depth * depth + blur * 0.043);
-    const on = (t) => {
-      const dt = Math.min(c.exposure / 1000, t - s.activatedAt);
-      return dt > 0 ? (pulse(t, dt, c.flashHz, c.dutyPct / 100) * dt * 1000) / c.exposure : 0;
-    };
-    const globalOn = on(s.time);
+    const globalOn = illumination(s, s.time);
     for (let j = Math.max(0, Math.ceil(cy - ry)); j <= Math.min(h - 1, cy + ry); j++) {
       const skew = ((1 - j / (h - 1)) * c.readoutMs) / 1000;
       const center = cx + velocity * skew;
-      const intensity = Math.min(255, peak * (skew ? on(s.time - skew) : globalOn));
+      const intensity = Math.min(255, peak * (skew ? illumination(s, s.time - skew) : globalOn));
       for (let i = Math.max(0, Math.ceil(center - rx)); i <= Math.min(w - 1, center + rx); i++) {
         if (((i - center) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) {
           const k = j * w + i;
@@ -243,11 +281,67 @@ function detect(pixels, threshold = 200) {
   }
   return spots;
 }
-function navigate(spots, brain, params, travel) {
-  // Estimate bearing and range from the delayed camera centroids, using nominal tilt.
+const Searches = [
+  { name: '单摄 · 原地扫描', hint: '原版基准：无光斑时原地右转。' },
+  { name: '单摄 · 记忆弧搜', hint: '无需加装。前摄丢灯后用惯导预测，沿弧线找回。' },
+  { name: '八向光电 · 前摄精追', hint: '另需八路光电管，先测方位再用前摄对准。' },
+  { name: '四摄环视 · 双向追光', hint: '另需左、右、后摄，后方来灯可倒车追。' },
+];
+const CueSources = ['前摄', '右摄', '后摄', '左摄', '光电'];
+// Resolve the strongest local lobe; summing the whole ring can cancel two
+// opposite lamps. Require a neighbouring response to reject isolated spikes.
+function ringBearing(adc) {
+  const a = adc.map((x) => Math.max(0, x - 24)),
+    peak = Math.max(...a);
+  const i = a.indexOf(peak),
+    left = a[(i + 7) % 8],
+    right = a[(i + 1) % 8];
+  if (peak < 42 || left + right < Math.max(12, peak * 0.12)) return null;
+  return wrap((i * Math.PI) / 4 + Math.atan2(right - left, Math.SQRT2 * peak + right + left));
+}
+function locate(spots, filterSpecks) {
+  // Estimate bearing and range from delayed centroids using nominal tilt.
+  const { pitch: a, focal: f, width: w, height: h } = Optics;
+  return spots
+    .map(({ u, v, area }) => {
+      const tx = (u - w / 2) / f,
+        ty = (v - h / 2) / f;
+      const forward = Math.cos(a) - ty * Math.sin(a);
+      const range =
+        ((Optics.heightAGL - Field.lamp.height) * forward) / Math.max(0.02, Math.sin(a) + ty * Math.cos(a));
+      const error = Math.atan2(tx, forward);
+      return { range, error, area, cost: Math.abs(error) + 0.12 * Math.min(6, range) };
+    })
+    .filter(({ range, area }) => (!filterSpecks || area >= 7) && (range >= 0.45 || area >= 18))
+    .sort((a, b) => a.cost - b.cost)[0];
+}
+// Only consumes received measurements. A side view or diode peak is a
+// direction cue, never enough to start an encoder crossing by itself.
+function guidance(spots, mode, adc, views) {
+  const front = locate(spots, mode !== 0);
+  const rear = mode === 3 && locate(views[1], true);
+  if (rear && (!front || rear.cost < front.cost))
+    return { ...rear, bearing: wrap(rear.error + Math.PI), channel: 2 };
+  if (front) return { ...front, bearing: front.error, channel: 0 };
+  if (mode === 2) {
+    const bearing = ringBearing(adc);
+    if (bearing !== null) return { bearing, channel: 4 };
+  }
+  if (mode === 3) {
+    const r = locate(views[0], true),
+      l = locate(views[2], true);
+    if (r && (!l || r.cost <= l.cost)) return { bearing: wrap(Math.PI / 2 + r.error), channel: 1 };
+    if (l) return { bearing: wrap(-Math.PI / 2 + l.error), channel: 3 };
+  }
+  return null;
+}
+function navigate(spots, brain, params, travel, cue, board, age) {
+  const mode = params.searchMode,
+    moving = mode !== 0;
   // Commit to a short encoder-only run when the beacon will leave the lower image.
   if (brain.blind > 0) {
-    brain.blind -= Math.max(0, travel);
+    const sign = brain.reverse ? -1 : 1;
+    brain.blind -= Math.max(0, travel * sign);
     // A pitch transient can make a distant lamp look near. If the crossing budget
     // is already running out while a large centred blob is still at the bottom,
     // permit one bounded encoder extension. Never use the referee or lamp IDs.
@@ -260,32 +354,58 @@ function navigate(spots, brain, params, travel) {
       brain.blind = 0.17;
       brain.extended = true;
     }
-    return [Math.min(params.speed, 0.52), 0, '越灯'];
+    return [sign * Math.min(params.speed, 0.52), 0, brain.reverse ? '倒车越灯' : '越灯'];
   }
-  const { pitch: a, focal: f, width: w, height: h } = Optics;
-  const candidates = spots
-    .map(({ u, v, area }) => {
-      const tx = (u - w / 2) / f,
-        ty = (v - h / 2) / f;
-      const forward = Math.cos(a) - ty * Math.sin(a);
-      const range =
-        ((Optics.heightAGL - Field.lamp.height) * forward) / Math.max(0.02, Math.sin(a) + ty * Math.cos(a));
-      const error = Math.atan2(tx, forward);
-      return { range, error, area, cost: Math.abs(error) + 0.12 * Math.min(6, range) };
-    })
-    // A near beacon should occupy more than a few bright pixels. Never commit to a blind crossing on a speck.
-    .filter(({ range, area }) => range >= 0.45 || area >= 18)
-    .sort((a, b) => a.cost - b.cost);
-  if (!candidates.length) return [0, 1.85, '搜索'];
-  const { error, range, area } = candidates[0];
+  const crawl = Math.min(params.speed, 0.19);
+  if (!cue) {
+    if (!moving) return [0, 1.85, '搜索'];
+    brain.lost = (brain.lost || 0) + params.dt;
+    if (brain.lost < 0.18 && brain.heading !== undefined) {
+      const predicted = wrap(brain.heading - (board.yaw * Math.PI) / 180);
+      return [brain.reverse ? -crawl : crawl, clamp(params.gain * predicted, -2.4, 2.4), '短时预测'];
+    }
+    // A full-azimuth sensor need not scan blindly. The front-only variant
+    // makes one bounded arc, initially turning towards the IMU zero heading.
+    if (mode !== 1 || brain.lost > 2.85) return [0, 0, '无光停车'];
+    brain.side ??= board.yaw > 0 ? -1 : 1;
+    if (!brain.seen && brain.side * board.yaw > 75) return [0, 0, '无光停车'];
+    return [Math.min(params.speed, 0.31), brain.side * 2.25, '弧线寻灯'];
+  }
+  if (moving) {
+    brain.seen = true;
+    brain.lost = 0;
+    brain.reverse =
+      cue.channel === 2 ||
+      (mode === 3 && cue.range === undefined && Math.abs(cue.bearing) > (brain.reverse ? 1.4 : 1.74));
+    let e = wrap(cue.bearing - (brain.reverse ? Math.PI : 0));
+    if (Math.abs(e) > 2.94 && brain.side) e = brain.side * Math.abs(e);
+    if (Math.abs(e) > 0.1) brain.side = Math.sign(e);
+    brain.heading = (board.yaw * Math.PI) / 180 + e - (((board.gz * Math.PI) / 180) * age) / 1000;
+    if (cue.range === undefined) {
+      brain.guiding = (brain.guiding || 0) + params.dt;
+      if (brain.guiding > 2.5) return [0, 0, '待相机确认'];
+      return [
+        brain.reverse ? -crawl : crawl,
+        clamp(params.gain * e, -2.7, 2.7),
+        CueSources[cue.channel] + '引导',
+      ];
+    }
+    brain.guiding = 0;
+  }
+  const { error, range, area } = cue;
   const turn = clamp(params.gain * error, -2.7, 2.7);
   if (range < 0.35 && Math.abs(error) < (area > 800 ? 0.26 : 0.15)) {
     brain.blind = range + Optics.offset + 0.025;
     brain.extended = false;
+    brain.heading = undefined;
   }
   const speed =
     Math.min(params.speed, Math.max(0.43, range * 1.04)) * clamp(1 - Math.abs(error) * 2.8, 0, 1);
-  return [speed, turn, Math.abs(error) > 0.23 ? '对准' : '追光'];
+  return [
+    (brain.reverse ? -1 : 1) * Math.max(moving ? crawl : 0, speed),
+    turn,
+    brain.reverse ? '倒车追光' : Math.abs(error) > 0.23 ? '对准' : '追光',
+  ];
 }
 const Profiles = {
   normal: { name: '比赛模拟', values: {} },
@@ -381,6 +501,8 @@ class Simulation {
       throw new RangeError('无效的质量、时间步长或图像阈值');
     if (
       ![0, 1].includes(p.single) ||
+      !Number.isInteger(p.searchMode) ||
+      !Searches[p.searchMode] ||
       ![
         p.capacity,
         p.inductance,
@@ -392,7 +514,7 @@ class Simulation {
         p.ampLimit,
       ].every((n) => Number.isFinite(n) && n > 0)
     )
-      throw new RangeError('无效的供电、相机或灯序参数');
+      throw new RangeError('无效的供电、相机、寻灯或灯序参数');
     const double = Field.sequences[sequence].split(' ');
     this.pairs = p.single ? double.join('').split('') : double;
     this.activatedAt = -1; // initial beacon illuminated before the first sample
@@ -406,6 +528,7 @@ class Simulation {
     this.wheelAngles = [0, 0];
     this.v = this.omega = this.left = this.right = this.distance = this.time = this.tick = 0;
     this.count = this.dropped = this.frames = this.misses = this.commandV = this.commandW = 0;
+    this.spinTicks = this.pivotTicks = this.reverseTicks = 0;
     this.done = this.out = false;
     this.terminal = '';
     this.phase = '就绪';
@@ -414,6 +537,7 @@ class Simulation {
     this.setController(controller);
     this.queue = [];
     this.received = [];
+    this.ring = this.views = this.cue = null;
     this.events = [];
     this.trace = [];
     this.inputs = [];
@@ -433,9 +557,12 @@ class Simulation {
       dome(Math.hypot(x, y)),
     ]);
     this.random = randomStream(p.seed);
+    this.auxRandom = randomStream(p.seed ^ 0x9ec10637);
     this.radio = randomStream(p.seed ^ 0x5a827999);
     this.pixels = new Uint8Array(Optics.width * Optics.height);
     this.scratch = new Uint8Array(this.pixels.length);
+    this.extraFrames =
+      p.searchMode === 3 ? Array.from({ length: 3 }, () => new Uint8Array(this.pixels.length)) : [];
     const rnd = randomStream(p.seed + 37);
     this.background = Uint8Array.from({ length: 2 * this.pixels.length }, () =>
       clamp(26 + (rnd() + rnd() - 1) * p.noise * 2, 0, 255),
@@ -461,12 +588,24 @@ class Simulation {
     this.spots = detect(this.scratch, this.config.threshold);
     this.frames++;
     const p = this.config;
+    const ring = p.searchMode === 2 ? sampleRing(this) : null;
+    this.extraSpots = this.extraFrames.map((image, i) => {
+      expose(this, image, i + 1);
+      this.scratch.set(image);
+      return detect(this.scratch, p.threshold);
+    });
     if (this.radio() * 100 < p.loss) {
       this.dropped++;
       return;
     }
     const delay = Math.max(0, p.latency + (this.radio() * 2 - 1) * p.jitter);
-    const packet = { at: this.time + delay * 0.001, t: this.time, spots: this.spots };
+    const packet = {
+      at: this.time + delay * 0.001,
+      t: this.time,
+      spots: this.spots,
+      ring,
+      views: this.extraSpots,
+    };
     let i = this.queue.length;
     while (i && this.queue[i - 1].at > packet.at) i--;
     this.queue.splice(i, 0, packet);
@@ -609,11 +748,18 @@ class Simulation {
       const packet = this.queue.shift();
       if (packet.t > this.lastFrame) {
         this.received = packet.spots;
+        this.ring = packet.ring;
+        this.views = packet.views;
+        this.cue = guidance(packet.spots, this.config.searchMode, this.ring, this.views);
         this.lastFrame = packet.t;
       }
     }
     this.age = this.lastFrame < 0 ? null : Math.round((this.time - this.lastFrame) * 1000);
     return this.age === null || this.age > Math.max(200, this.config.latency + 100);
+  }
+  automatic() {
+    const spots = this.brain.reverse ? this.views[1] : this.received;
+    return navigate(spots, this.brain, this.config, this.board.travel, this.cue, this.board, this.age);
   }
   observe() {
     const stale = this.receive(),
@@ -647,12 +793,13 @@ class Simulation {
       manual = null;
     }
     const travel = this.board.travel;
+    if (stale) this.brain.heading = undefined;
     if (!manual && this.controller === 'manual') manual = [0, 0];
     this.pwmOverride = null;
     let custom;
     if (this.controller === 'code') {
       try {
-        custom = this.program(this, stale ? [0, 0] : navigate(this.received, this.brain, p, travel), stale);
+        custom = this.program(this, stale ? [0, 0] : this.automatic(), stale);
       } catch (e) {
         this.codeError = e.message;
         this.board.left.pwm = this.board.right.pwm = 0;
@@ -673,7 +820,7 @@ class Simulation {
             ? [external[0], external[1], '串口控制']
             : this.tracker
               ? this.tracker(this.received, p, travel)
-              : navigate(this.received, this.brain, p, travel);
+              : this.automatic();
     this.commandV = speed;
     this.commandW = turn;
     this.phase = phase;
@@ -681,6 +828,9 @@ class Simulation {
     this.inputs.push(this.sampleInput(speed, turn, this.pwmOverride));
     const raw = sensors.read(this);
     dynamics.advance(this, speed, turn, Field);
+    if (Math.hypot(this.vx, this.vy) < 0.05 && Math.abs(this.omega) > 0.5) this.spinTicks++;
+    if (speed === 0 && turn !== 0) this.pivotTicks++;
+    if (speed < 0) this.reverseTicks++;
     raw[13] = this.board.left.pwm;
     raw[14] = this.board.right.pwm;
     this.raw.push(raw);
@@ -752,6 +902,9 @@ class Simulation {
       dropped: this.dropped,
       frames: this.frames,
       distance: this.distance,
+      spin_s: this.spinTicks * this.config.dt,
+      pivotCommand_s: this.pivotTicks * this.config.dt,
+      reverseCommand_s: this.reverseTicks * this.config.dt,
       yawErrorDeg: sensors.read(this)[18],
       airtime_s: this.airtime,
       onCap_s: this.capTime,
@@ -806,6 +959,7 @@ if (typeof module !== 'undefined')
     detect,
     dome,
     Profiles,
+    Searches,
     States,
     Columns,
   };

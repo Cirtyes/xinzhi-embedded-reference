@@ -165,19 +165,19 @@ const Studio = (() => {
     candidate = null;
     $('runs').replaceChildren();
     $('progress').value = 0;
-    set('batchTip', '比较同场表现，或用独立种子复测候选参数。');
-    set('choice', '');
-    batchState(false);
-  }
-  $('plan').onchange = () => {
-    clear();
     set(
       'batchTip',
-      $('plan').value === 'tune'
-        ? '同一布场与灯序，9 组参数各跑 3 个种子，再用 1 个独立种子复测候选。'
-        : '两种算法读取相同类型的传感器，计时与前台播放倍率无关。',
+      $('plan').value === 'search'
+        ? '四种预设分别发车。近原地：实际平移低于 0.05 m/s 且转速超过 0.5 rad/s。指令与模拟车体运动分开计时。'
+        : $('plan').value === 'tune'
+          ? '同一布场与灯序，9 组参数各跑 3 个种子，再用 1 个独立种子复测候选。'
+          : '自动追光使用当前寻灯预设，C 算法只用前摄。计时与前台播放倍率无关。',
     );
-  };
+    set('choice', '');
+    set('loadBest', $('plan').value === 'search' ? '应用最快移动方案并复位' : '应用候选并复位');
+    batchState(false);
+  }
+  $('plan').onchange = clear;
   async function one(id, controller, layout, sequence, config) {
     const trial = new Simulation(layout, sequence, config, controller, buildOptions);
     while (!trial.terminal) {
@@ -199,15 +199,25 @@ const Studio = (() => {
     logs.push(row);
     const item = document.createElement('div');
     item.className = trial.done ? 'good' : 'bad';
-    for (const val of [
-      controller.toUpperCase(),
-      `方案 ${layout + 1} · ${(config.single ? ['短', '长'] : ['预', '决'])[sequence < 3 ? 0 : 1]}${(sequence % 3) + 1}`,
-      `${config.speed.toFixed(2)} / ${config.gain.toFixed(1)}`,
-      config.seed,
-      `${row.hits} / ${row.misses}`,
-      `${trial.time.toFixed(2)} s`,
-      trial.phase,
-    ]) {
+    for (const val of $('plan').value === 'search'
+      ? [
+          Searches[config.searchMode].name,
+          `${row.hits} / ${row.misses}`,
+          `${trial.time.toFixed(2)} s`,
+          `${row.spin_s.toFixed(3)} s`,
+          `${row.pivotCommand_s.toFixed(3)} s`,
+          `${row.reverseCommand_s.toFixed(2)} s`,
+          trial.phase,
+        ]
+      : [
+          controller.toUpperCase(),
+          `方案 ${layout + 1} · ${(config.single ? ['短', '长'] : ['预', '决'])[sequence < 3 ? 0 : 1]}${(sequence % 3) + 1}`,
+          `${config.speed.toFixed(2)} / ${config.gain.toFixed(1)}`,
+          config.seed,
+          `${row.hits} / ${row.misses}`,
+          `${trial.time.toFixed(2)} s`,
+          trial.phase,
+        ]) {
       const cell = document.createElement('span');
       cell.textContent = val;
       item.append(cell);
@@ -234,14 +244,34 @@ const Studio = (() => {
       p = { ...params };
     const seed = (i) => 1 + ((p.seed - 1 + i * 137) % 9999);
     const header = document.createElement('div');
-    for (const title of ['算法', '布场 / 灯序', '速度 / 增益', '种子', '灭 / 漏', '用时', '结果']) {
+    $('runs').classList.toggle('searchResults', plan === 'search');
+    for (const title of plan === 'search'
+      ? ['寻灯预设', '灭 / 漏', '用时', '近原地', '原地指令', '倒车指令', '结果']
+      : ['算法', '布场 / 灯序', '速度 / 增益', '种子', '灭 / 漏', '用时', '结果']) {
       const h = document.createElement('span');
       h.textContent = title;
       header.append(h);
     }
     $('runs').append(header);
     try {
-      if (plan === 'tune') {
+      if (plan === 'search') {
+        $('progress').max = Searches.length;
+        for (const [searchMode, preset] of Searches.entries()) {
+          set('batchTip', `正在试车 · ${preset.name} · ${searchMode + 1} / ${Searches.length}`);
+          await one(id, 'js', L, Q, { ...p, searchMode });
+        }
+        const done = logs.filter((r) => r.result === 'done').sort((a, b) => a.elapsed_s - b.elapsed_s);
+        const best = done.find((r) => r.searchMode !== 0 && r.pivotCommand_s === 0);
+        if (best) {
+          candidate = { ...p, searchMode: best.searchMode };
+          const chosen = Searches[best.searchMode];
+          set('choice', `${chosen.name} · ${chosen.hint}`);
+        }
+        set(
+          'batchTip',
+          `完赛 ${done.length}/${logs.length}${done.length ? ` · 本场最快：${Searches[done[0].searchMode].name}` : ''} · 近原地：平移 < 0.05 m/s 且转速 > 0.5 rad/s。`,
+        );
+      } else if (plan === 'tune') {
         const options = [];
         $('progress').max = 28;
         const pivot = clamp(p.speed, 0.45, 1.85),
@@ -312,10 +342,11 @@ const Studio = (() => {
   $('batchCsv').onclick = () => csv([Object.keys(logs[0]), ...logs.map((r) => Object.values(r))], '-批量');
   $('loadBest').onclick = () => {
     if (!candidate) return;
+    const search = $('plan').value === 'search';
     params = { ...candidate };
-    $('profile').value = 'custom';
+    if (!search) $('profile').value = 'custom';
     studio.close();
-    document.querySelector('[data-mode=c]').click();
+    document.querySelector(search ? '[data-mode=js]' : '[data-mode=c]').click();
     reset();
   };
   let fitResult = null,

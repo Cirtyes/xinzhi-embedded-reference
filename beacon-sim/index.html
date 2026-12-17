@@ -8,7 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23142a40' cx='20' cy='20' r='20'/%3E%3Ccircle stroke='%2358e5bf' stroke-width='3' fill='none' cx='20' cy='20' r='13'/%3E%3Ccircle cx='12' cy='11' r='4' fill='white'/%3E%3C/svg%3E"
     />
-    <title>V5 · 珠走玉盘 · 光电信标仿真台</title>
+    <title>V5.1 · 珠走玉盘 · 光电信标仿真台</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -45,7 +45,7 @@
         </svg>
         <h1>珠走玉盘</h1>
         <span class="divider"></span><span class="subtitle">光电信标仿真台</span
-        ><span class="badge">V5 · 未标定</span>
+        ><span class="badge">V5.1 · 未标定</span>
       </div>
       <div class="row">
         <button class="entry" id="buildBtn">装配台</button
@@ -151,6 +151,15 @@
             <select id="profile" aria-label="环境工况"></select
             ><button id="draw" title="随机布场、同赛段灯序、随机种子，倒计时 3 秒后发车">抽签发车</button>
           </div>
+          <div class="title raceMode">
+            <label for="searchMode">寻灯预设</label>
+            <select
+              id="searchMode"
+              aria-describedby="searchHint"
+              title="切换后复位并启动自动追光模式"
+            ></select>
+          </div>
+          <p id="searchHint" class="muted"></p>
           <div class="title">
             <span>灭灯进度</span><strong><b id="hits">0</b> / <span id="total">14</span></strong>
           </div>
@@ -166,7 +175,7 @@
           </div>
           <div id="feed" role="button" tabindex="0" title="点击放大相机与延迟帧对照" aria-label="放大相机">
             <canvas id="camera" width="320" height="180"></canvas><span id="spotcount"></span
-            ><span id="feedHint">放大 ↗</span>
+            ><span id="cueLabel"></span><span id="feedHint">放大 ↗</span>
           </div>
         </section>
         <section class="telemetry">
@@ -191,6 +200,8 @@
       </div>
       <canvas id="bigCamera" width="960" height="540"></canvas>
       <div id="visionLegend"><span>▢ 当前采集</span><span>＋ 已接收质心</span></div>
+      <div id="diodes" hidden aria-label="八向光电读数"></div>
+      <p id="visionCue"></p>
       <p id="visionReadings"></p>
       <div class="tools">
         <button id="visionRun" class="primary">开始仿真</button
@@ -232,6 +243,7 @@
         </div>
       </form>
       <div class="muted" id="reportName"></div>
+      <div id="searchStats"></div>
       <div class="reportStats" id="stats"></div>
       <div class="title">
         <h2>全程曲线</h2>
@@ -299,6 +311,7 @@
         <p>使用当前参数和随机种子，从相同起点独立发车。运行不会覆盖主场记录。</p>
         <div class="tools">
           <select id="plan">
+            <option value="search">寻灯预设 · 同场对照 · 4 场</option>
             <option value="duel">JS / C · 当前灯序 · 2 场</option>
             <option value="cup">JS / C · 全部灯序 · 24 场</option>
             <option value="customCup">自动 / 已应用代码 · 全灯序 · 24 场</option>

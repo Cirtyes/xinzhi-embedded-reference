@@ -15,7 +15,8 @@
 <canvas id="plMap" width="800" height="420"></canvas><input id="plCursor" type="range" min="0" max="0" value="0" aria-label="对照回放"><div id="plFrame"></div>
 <details id="plProbe"><summary>变量监视 · 逐帧查看自编程序</summary><pre id="plDebug"></pre></details>
 <details open><summary>接口速查 · 200 Hz / 受限 JS</summary><p>写函数体，每周期必须返回 <code>[速度 m/s, 角速度 rad/s]</code>，正值右转，限幅 ±speed、±3；或 <code>pwm(左, 右)</code>，占空比 −1～1，绕过轮速环。Ctrl + Enter 对照试跑。</p>
-<p><code>n, u(i), v(i), area(i)</code>：延迟图像光斑数量、中心与面积，编号从 0 起，320 × 180；无帧时 n=0、age=−1，过期时仍执行代码。<code>autoV, autoW</code> 是内置追光建议。</p>
+<p><code>n, u(i), v(i), area(i)</code>：前摄延迟光斑数量、中心与面积，编号从 0 起，320 × 180；无帧时 n=0、age=−1，过期时仍执行代码。<code>autoV, autoW</code> 是当前寻灯预设的建议。</p>
+<p><code>hasCue, cueRad, cueCam</code>：检测有效、相对方位（弧度，右正）、来源（−1 无，0～3 前右后左，4 光电）。<code>ir(i)</code>：八路 ADC，由前向右每隔 45° 一路。<code>camN(k), camU(k,i), camV(k,i), camArea(k,i)</code>：第 k 路相机的数量、质心与面积。未配备或已过期时读数为零。</p>
 <p><code>t, dt, age, speed, gain, track, ratio, volts</code>：秒、步长、帧龄 ms、限速、增益、轮距 m、滚动比、电压。<code>travel, vl, vr, encL, encR</code>：本步行程 m、左右轮速 m/s、累计计数。<code>gz,gp,gr, af,ar,au, yaw,pitch,roll</code>：角速度 °/s、加速度 m/s²、估计角 °。</p>
 <p>使用 let / const、if、for（每步最多 128 次循环）、三元表达式和数值运算；变量名在同一程序中只声明一次。<code>m0…m15</code> 跨步保存，复位清零。数学函数直接写 min、max、clamp、abs、sin、cos、tan、atan、atan2、sqrt、hypot、pow、exp、log、floor、ceil、round、sign、PI。不支持任意 JS、外部设备或网络。</p></details>
 </section></div>`;
@@ -285,7 +286,7 @@
     dlg.showModal();
     lines();
     $('plRestore').disabled = !buildOptions.source;
-    set('plField', `方案 ${sim.layout + 1} · 种子 ${params.seed} · ${sim.rig ? '已装配' : '参数车'}`);
+    set('plField', `方案 ${sim.layout + 1} · 种子 ${params.seed} · ${Searches[params.searchMode].name}`);
     if (sim.codeError) message(sim.codeError, true);
     else test();
   };

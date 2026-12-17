@@ -1910,7 +1910,8 @@ header .row button {
   font-size: 13px;
   color: var(--muted);
 }
-#rule {
+#rule,
+#searchMode {
   height: 32px;
   color: var(--mint);
   background: #133231;
@@ -1918,6 +1919,96 @@ header .row button {
   font-size: 13px;
   max-width: 78%;
   padding: 0 7px;
+}
+#searchMode {
+  width: 72%;
+}
+#searchHint {
+  font-size: 12px;
+}
+#cueLabel {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  color: #ffce91;
+  background: #0b1622de;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+#visionCue,
+#searchStats {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mint);
+}
+#diodes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin-top: 8px;
+  padding: 6px 0;
+  background: #0c151e;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#diodes div {
+  display: grid;
+  grid-template-rows: 44px auto auto;
+  justify-items: center;
+  gap: 3px;
+}
+#diodes i {
+  align-self: end;
+  width: 45%;
+  background: var(--mint);
+  border-radius: 3px;
+}
+#diodes b {
+  font:
+    12px Consolas,
+    monospace;
+  color: var(--text);
+}
+#runs.searchResults > div {
+  grid-template-columns: 1.6fr 0.62fr 0.8fr 0.9fr 0.9fr 0.8fr 0.9fr;
+}
+@media (max-width: 610px) {
+  #runs.searchResults {
+    max-height: none;
+  }
+  #runs.searchResults > div:first-child {
+    display: none;
+  }
+  #runs.searchResults > div {
+    min-width: 0;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #runs.searchResults > div span:first-child {
+    grid-column: 1/-1;
+    font-weight: bold;
+  }
+  #runs.searchResults > div:not(:first-child) span:nth-child(2)::before {
+    content: '灭/漏 ';
+  }
+  #runs.searchResults > div:not(:first-child) span:nth-child(3)::before {
+    content: '用时 ';
+  }
+  #runs.searchResults > div:not(:first-child) span:nth-child(4)::before {
+    content: '近原地 ';
+  }
+  #runs.searchResults > div:not(:first-child) span:nth-child(5)::before {
+    content: '原地指令 ';
+  }
+  #runs.searchResults > div:not(:first-child) span:nth-child(6)::before {
+    content: '倒车指令 ';
+  }
+  #runs.searchResults span::before {
+    display: block;
+    color: var(--muted);
+  }
 }
 #pairs.single {
   display: grid;
@@ -1947,9 +2038,12 @@ header .row button {
   display: block;
   width: 100%;
   height: auto;
-  margin: 15px 0 10px;
+  margin: 15px auto 10px;
   border-radius: 7px;
   border: 1px solid #3c5068;
+}
+#visionDialog:has(#diodes:not([hidden])) #bigCamera {
+  max-width: max(440px, calc((96dvh - 348px) * 16 / 9));
 }
 #visionLegend,
 #passLegend {

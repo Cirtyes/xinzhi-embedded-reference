@@ -30,7 +30,7 @@ return [drive * clamp(1 - abs(error) * 2.8, 0, 1),
         clamp(gain * error, -2.7, 2.7)];`,
     '限速试验 · 改这里看效果': `// 只修改 limit，再按 Ctrl + Enter 比较轨迹
 const limit = 0.35;
-return [min(limit, autoV), autoW];`,
+return [clamp(autoV, -limit, limit), autoW];`,
     '陀螺反馈 · 最大光斑': `if (n === 0) return [0, 1.3];
 let target = 0;
 for (let i = 1; i < n; i++) {
@@ -47,6 +47,26 @@ return pwm((l * 3.6 + 6 * (l - vl) + 14 * m0) / volts,
            (r * 3.6 + 6 * (r - vr) + 14 * m1) / volts);`,
     '定点旋转 · 不追光': `// 单位 rad/s，正值右转
 return [0, 1.2];`,
+    '移动寻灯 · 自定弧速': `// 可搭配任一预设。用 arc 调整低速转向的前进量
+const arc = 0.23;
+if (age < 0) return [0, 0];
+if (hasCue) m0 = 0;
+else m0 += dt;
+if (m0 > 2.85) return [0, 0];
+if (abs(autoW) > 0.6 && abs(autoV) < arc) {
+  return [autoV < 0 ? -arc : arc, autoW];
+}
+return [autoV, autoW];`,
+    '八向光电 · 自定转向': `// 主场选八向光电；否则沿用当前预设
+if (age < 0) return [0, 0];
+if (cueCam === 4 && autoV > 0) {
+  // 仅由光电管引导时，按最强通道调速
+  let peak = 0;
+  for (let i = 0; i < 8; i++) peak = max(peak, ir(i));
+  let crawl = peak < 150 ? 0.15 : 0.22;
+  return [crawl, clamp(cueRad * 3.2, -2.5, 2.5)];
+}
+return [autoV, autoW];`,
   };
   const ops = {
     '+': (a, b) => a + b,
@@ -74,7 +94,7 @@ return [0, 1.2];`,
     { clamp: (x, l, h) => Math.max(l, Math.min(h, x)) },
   );
   const inputs =
-    't dt age speed gain travel vl vr encL encR gz gp gr af ar au pitch roll yaw volts n track ratio autoV autoW PI'.split(
+    't dt age speed gain travel vl vr encL encR gz gp gr af ar au pitch roll yaw volts n track ratio autoV autoW hasCue cueRad cueCam PI'.split(
       ' ',
     );
   function compile(source) {
@@ -159,6 +179,12 @@ return [0, 1.2];`,
             args = a.arguments.map(expr);
           if (['area', 'u', 'v'].includes(k) && args.length === 1)
             return (c) => c.$spots[args[0](c)]?.[k] ?? 0;
+          if (k === 'ir' && args.length === 1) return (c) => c.$ring?.[args[0](c)] ?? 0;
+          if (k === 'camN' && args.length === 1) return (c) => c.$cams[args[0](c)]?.length ?? 0;
+          if (['camU', 'camV', 'camArea'].includes(k) && args.length === 2) {
+            const field = k.slice(3).toLowerCase();
+            return (c) => c.$cams[args[0](c)]?.[args[1](c)]?.[field] ?? 0;
+          }
           if (!math[k] || a.callee.type !== 'Identifier') fail(a, '仅可调用接口列出的数学和光斑函数');
           return (c) => check(a, math[k](...args.map((f) => f(c))));
         }
@@ -235,7 +261,8 @@ return [0, 1.2];`,
     return (s, auto, stale) => {
       const b = s.board,
         p = s.config,
-        spots = stale ? [] : s.received.slice(0, 16);
+        spots = stale ? [] : s.received.slice(0, 16),
+        cue = stale ? null : s.cue;
       const c = Object.assign(Object.create(null), {
         t: s.time,
         dt: p.dt,
@@ -262,8 +289,13 @@ return [0, 1.2];`,
         ratio: b.ratio,
         autoV: auto[0],
         autoW: auto[1],
+        hasCue: +!!cue,
+        cueRad: cue?.bearing ?? 0,
+        cueCam: cue?.channel ?? -1,
         PI: Math.PI,
         $spots: spots,
+        $ring: stale ? null : s.ring,
+        $cams: [spots, ...(stale ? [] : s.views.map((view) => view.slice(0, 16)))],
         $loops: 128,
         $budget: 2048,
         $ops: 8192,
