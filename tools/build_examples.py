@@ -41,9 +41,15 @@ def ls_remote(repo, ref):
 
 def raw(repo, commit, path):
     url = f'https://raw.githubusercontent.com/{repo}/{commit}/{path}'
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return r.read()
+    last = None
+    for _ in range(4):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return r.read()
+        except Exception as e:
+            last = e
+    raise last
 
 
 def sha(b):
@@ -163,7 +169,8 @@ def main():
                         ('pwm', 'timx_timer_mode_pwm_edge_sleep'),
                         ('uart', 'uart_rw_multibyte_fifo_poll'),
                         ('adc', 'adc12_single_conversion'),
-                        ('spi', 'spi_controller_echo_interrupts')]:
+                        ('spi', 'spi_controller_echo_interrupts'),
+                        ('flash', 'flashctl_multiple_size_write')]:
         add('ti-mspm0', topic, TI_REPO, cti, f'{tib}/{name}',
             [f'{tib}/{name}/{name}.c', f'{tib}/{name}/{name}.syscfg'],
             note='MSPM0 例程的 ti_msp_dl_config.c/.h 由 SysConfig 依据 .syscfg 生成，仓库中不存放生成文件。')
@@ -189,6 +196,17 @@ def main():
                   'uart': 'lpuart_polling.c', 'exti': 'gpio_input_interrupt.c'}[topic]
         add('nxp-rt1064', topic, NXP_REPO, cnx, path,
             [f'{path}/{main_c}', f'{path}/pin_mux.c', f'{path}/pin_mux.h'])
+
+    nxp_flash = [
+        ('nxp-rt1064', 'evkmimxrt1064/component_examples/flash_component/flexspi_nor', ''),
+        ('nxp-rt1180', 'evkmimxrt1180/component_examples/flash_component/flexspi_nor/cm33', 'cm33'),
+    ]
+    for target, path, board in nxp_flash:
+        add(target, 'flash', NXP_REPO, cnx, path,
+            [f'{path}/nor_flash.c', f'{path}/nor_flash_ops.c',
+             f'{path}/pin_mux.c', f'{path}/pin_mux.h', f'{path}/app.h'],
+            note='NXP 官方 FlexSPI NOR Flash 组件示例：初始化 NOR、擦除与按页编程，可用于掉电保存参数。',
+            optional=(f'{path}/app.h',))
 
     EX_LIC = ['Projects/STM32F103RB-Nucleo/Examples/LICENSE.md']
     lic_dir = ROOT / 'sources' / 'licenses'

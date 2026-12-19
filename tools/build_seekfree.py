@@ -28,6 +28,7 @@ TARGETS = [
             ('exti', r'^Example/3-EXTI Demo$', None),
             ('pit', r'^Example/4-PIT Timer Interrupt Demo$', None),
             ('adc', r'^Example/5-ADC Demo$', None),
+            ('eeprom', r'^Example/11-EEPROM Demo$', None),
             ('oled', None, ('Example/Libraries/seekfree_peripheral', ['SEEKFREE_OLED.c', 'SEEKFREE_OLED.h'])),
             ('imu', None, ('Example/Libraries/seekfree_peripheral', ['SEEKFREE_IMU963RA.c', 'SEEKFREE_IMU963RA.h'])),
         ],
@@ -40,6 +41,7 @@ TARGETS = [
             ('motor', r'^Example/Motherboard_Demo/E02_01_hip4082_double_motor_contro_demo$', None),
             ('encoder', r'^Example/Motherboard_Demo/E03_01_encoder_dir_demo$', None),
             ('imu', r'^Example/Motherboard_Demo/E05_05_imu963ra_demo$', None),
+            ('flash', r'^Example/Coreboard_Demo/E08_flash_demo$', None),
         ],
     },
     {
@@ -51,6 +53,7 @@ TARGETS = [
             ('motor', r'^Example/Motherboard_Demo/E3_motor/E3_01_hip4082_single_motor_contro_demo$', None),
             ('oled', None, ('Example/Coreboard_Demo/libraries/zf_device', ['zf_device_oled.c', 'zf_device_oled.h'])),
             ('imu', None, ('Example/Coreboard_Demo/libraries/zf_device', ['zf_device_imu963ra.c', 'zf_device_imu963ra.h'])),
+            ('flash', r'^Example/Coreboard_Demo/E08_flash_demo$', None),
         ],
     },
     {
@@ -65,6 +68,19 @@ TARGETS = [
             ('motor', r'^Example/Motherboard_Demo/E3_motor/E3_01_hip4082_single_motor_contro_demo$', None),
             ('camera', r'^Example/Motherboard_Demo/E8_camera/E8_01_ov7725_seekfree_assistant_demo$', None),
             ('flash', r'^Example/Coreboard_Demo/E08_flash_demo$', None),
+        ],
+    },
+    {
+        'id': 'sf-tc264',
+        'repo': 'TC264_Library',
+        'only': ['/user/'],
+        'topics': [
+            ('led', r'^Example/Coreboard_Demo/E01_gpio_demo$', None),
+            ('pwm', r'^Example/Coreboard_Demo/E04_pwm_demo$', None),
+            ('encoder', r'^Example/Coreboard_Demo/E07_encoder_demo$', None),
+            ('adc', r'^Example/Coreboard_Demo/E03_adc_demo$', None),
+            ('pit', r'^Example/Coreboard_Demo/E05_pit_demo$', None),
+            ('eeprom', r'^Example/Coreboard_Demo/E08_eeprom_demo$', None),
         ],
     },
 ]
@@ -91,12 +107,12 @@ def tree(repo):
 
 def fetch(repo, path):
     url = RAW.format(repo=repo, path=urllib.parse.quote(path))
-    for _ in range(3):
+    for _ in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r:
                 return r.read()
         except Exception:
-            time.sleep(2)
+            time.sleep(3)
     raise SystemExit('raw fail ' + path)
 
 
@@ -127,7 +143,11 @@ def main():
                 files = [p for p in blobs
                          if p.startswith(root + '/') and p.lower().endswith(CODE_EXT)
                          and not any(s in p for s in SKIP)]
-                files.sort(key=lambda p: (0 if '/main.c' in p else 1, len(p)))
+                only = t.get('only')
+                if only:
+                    files = [p for p in files if any(seg in p.lower() for seg in only)]
+                files.sort(key=lambda p: (
+                    0 if p.lower().endswith(('/main.c', '/cpu0_main.c')) else 1, len(p)))
                 tree_root, picked = root, files[:6]
             else:
                 tree_root, names = driver

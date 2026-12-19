@@ -78,6 +78,18 @@ DESC = {
     ('sf-rt1064', 'flash'): '逐飞 RT1064 片内 Flash 读写例程：掉电前保存参数、上电读回。',
     ('stm32-hal', 'eeprom-emul'): 'ST 官方 EEPROM 模拟：用 Flash 页模拟 EEPROM，掉电后参数可恢复，带磨损均衡。',
     ('esp32', 'nvs'): 'ESP-IDF 官方 NVS 读写示例：按键写值、重启后读回，掉电不丢数据。',
+    ('ti-mspm0', 'flash'): 'TI 官方 flashctl 多尺寸读写例程：擦除、按字/页写入并回读校验，可做参数掉电保存。',
+    ('nxp-rt1064', 'flash'): 'NXP 官方 FlexSPI NOR Flash 组件：初始化 NOR、擦除与编程，掉电保存参数。',
+    ('nxp-rt1180', 'flash'): 'NXP 官方 FlexSPI NOR Flash 组件（CM33）：初始化、擦除与编程。',
+    ('sf-stc8h', 'eeprom'): '逐飞 STC8H8K64 官方 EEPROM 例程：片内 EEPROM 读写，掉电不丢。',
+    ('sf-stc32g', 'flash'): '逐飞 STC32G 官方 Flash 读写例程：保存参数、上电读回。',
+    ('sf-mspm0', 'flash'): '逐飞 MSPM0 官方 Flash 读写例程。',
+    ('sf-tc264', 'led'): '逐飞 TC264 官方点灯例程。',
+    ('sf-tc264', 'pwm'): '逐飞 TC264 官方 PWM 例程。',
+    ('sf-tc264', 'encoder'): '逐飞 TC264 官方编码器例程。',
+    ('sf-tc264', 'adc'): '逐飞 TC264 官方 ADC 例程。',
+    ('sf-tc264', 'pit'): '逐飞 TC264 官方周期中断例程。',
+    ('sf-tc264', 'eeprom'): '逐飞 TC264 官方 EEPROM 例程：掉电保存参数。',
     ('sf-stc8h', 'led'): '逐飞 STC8H 官方例程：GPIO 翻转点亮核心板 LED，含 isr.c 中断框架。',
     ('sf-stc8h', 'motor'): '逐飞 STC8H PWM 例程：定时器 PWM 输出，可直接作电机调速的底层驱动。',
     ('sf-stc8h', 'oled'): '逐飞官方 OLED 驱动：0.96 寸 SPI OLED，含字库、画点、字符、图形接口。',
@@ -147,6 +159,11 @@ SETUP = {
         '用 Keil MDK 或 IAR 打开 Example 下对应工程（.uvprojx / .ewp），整目录使用。',
         '依赖 libraries/zf_device、zf_driver、zf_common 三层库与 NXP SDK。',
         '例程面向逐飞 RT1064 核心板 + 母板，换板需改引脚。'
+    ],
+    'sf-tc264': [
+        '用 AURIX Development Studio（ADS）导入 Example 下对应工程，整目录使用。',
+        '依赖逐飞库与英飞凌 iLLD；双核工程（cpu0_main.c / cpu1_main.c）注意核间分工。',
+        '例程面向逐飞 TC264 核心板，引脚按逐飞定义。'
     ],
     'stm32-spl': [
         '把官方包 Project/STM32F10x_StdPeriph_Examples 下的工程目录用 Keil 打开。',
@@ -662,6 +679,55 @@ def main():
                          for ex in t['examples']],
                 'provenance': {'说明': '社区开源库，许可证随代码保留'},
                 'examples': examples,
+            })
+
+    save_path = DATA / 'save.json'
+    if save_path.exists():
+        save = json.loads(save_path.read_text(encoding='utf-8'))
+
+        def save_examples(items, tid):
+            out = []
+            for ex in items:
+                files = []
+                for f in ex['files']:
+                    files.append({
+                        'name': f['name'], 'rel': f.get('rel', f['name']), 'path': f['path'],
+                        'upstream_path': f['upstream_path'],
+                        'url': f['url'], 'blob_url': f['blob_url'],
+                        'bytes': f['bytes'], 'sha256': f['sha256'],
+                        'text': f['text'], 'plain': strip_comments(f['text']),
+                    })
+                files.sort(key=lambda f: (
+                    0 if f['name'].lower().startswith('main.') else 1,
+                    0 if f['name'].rsplit('.', 1)[-1].lower() in ('c', 'h') else 1,
+                    f['name'].lower()))
+                out.append({
+                    'topic': ex['topic'], 'title': ex['title'], 'desc': ex['desc'],
+                    'project_path': ex['project_path'], 'project_url': ex['project_url'],
+                    'repo': ex['repo'], 'commit': ex['commit'],
+                    'stars': ex.get('stars'), 'license': ex.get('license'),
+                    'note': ex.get('note'), 'tree': ex.get('tree', []),
+                    'setup': SETUP.get(tid, []), 'files': files,
+                })
+            return out
+
+        byid = {t['id']: t for t in targets}
+        for tid, items in save.get('examples', {}).items():
+            t = byid.get(tid)
+            if not t:
+                continue
+            have = {e['topic'] for e in t['examples']}
+            t['examples'].extend(save_examples([i for i in items if i['topic'] not in have], tid))
+        for nt in save.get('newTargets', []):
+            if nt['id'] in byid:
+                continue
+            targets.append({
+                'id': nt['id'], 'group': 'seekfree', 'name': nt['name'], 'lib': nt['lib'],
+                'libTip': '逐飞科技官方开源库，智能车竞赛常用。',
+                'chip': nt['chip'], 'vendor': nt['vendor'], 'stack': nt['stack'],
+                'status': 'mirrored', 'desc': nt['desc'], 'docs': nt['docs'],
+                'provenance': {'repo': 'gitee.com/seekfree/TC264_Library', 'branch': 'master'},
+                'examples': save_examples(nt['examples'], nt['id']),
             })
 
     vis_path = DATA / 'vision.json'
